@@ -56,7 +56,7 @@ export function CheckoutProvider({ children }: { children: React.ReactNode }) {
   const [useSameForBilling, setUseSameForBilling] = useState(true)
   const [billingAddress, setBillingAddress] = useState<Partial<ShippingAddress>>({})
   const [shippingMethod, setShippingMethod] = useState<ShippingMethod>('standard')
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("credit_card")
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("easebuzz")
   const [promoCode, setPromoCode] = useState("")
   const [walletBalance, setWalletBalance] = useState(0)
   const [applyWallet, setApplyWallet] = useState(false)

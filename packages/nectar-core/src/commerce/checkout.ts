@@ -8,7 +8,7 @@ export interface ShippingAddress {
   phone: string;
 }
 
-export type PaymentMethod = 'credit_card' | 'upi' | 'cod' | 'razorpay' | 'ccavenue';
+export type PaymentMethod = 'credit_card' | 'upi' | 'cod' | 'razorpay' | 'ccavenue' | 'easebuzz';
 export type ShippingMethod = 'standard' | 'express';
 
 export interface CheckoutState {

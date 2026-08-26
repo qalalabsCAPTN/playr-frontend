@@ -31,8 +31,10 @@ function CheckoutForm() {
   if (applyRewards) finalTotal -= Math.min(rewardsPoints / 10, finalTotal);
   if (finalTotal < 0) finalTotal = 0;
 
+  const [easebuzzChannel, setEasebuzzChannel] = React.useState<'upi' | 'card' | 'netbanking'>('upi')
+
   return (
-    <main className="max-w-max-width mx-auto px-margin-mobile md:px-margin-desktop py-12">
+    <main className="max-w-max-width mx-auto px-margin-mobile md:px-margin-desktop pt-32 pb-12">
       {/* Progress Steps */}
       <div className="flex items-center justify-center mb-12 gap-4">
         <div className="flex items-center gap-2">
@@ -60,19 +62,44 @@ function CheckoutForm() {
             </div>
           )}
 
-          {/* Express Checkout */}
+          {/* Express Checkout — Easebuzz (Card / UPI / NetBanking) */}
           <section className="space-y-6">
-            <h2 className="text-label-lg font-label-lg uppercase tracking-widest text-secondary flex items-center gap-2">
-              Express Checkout
-            </h2>
-            <div className="grid grid-cols-2 gap-4">
-              <button className="bg-black text-white h-12 rounded-xl flex items-center justify-center hover:opacity-90 transition-opacity">
-                <span className="font-bold text-lg italic">GPay</span>
-              </button>
-              <button className="bg-black text-white h-12 rounded-xl flex items-center justify-center hover:opacity-90 transition-opacity">
-                <span className="font-bold text-lg">Apple Pay</span>
-              </button>
+            <div className="flex items-end justify-between gap-4">
+              <h2 className="text-label-lg font-label-lg uppercase tracking-widest text-secondary flex items-center gap-2">
+                Express Checkout
+              </h2>
+              <span className="text-[11px] uppercase tracking-widest text-secondary/70">Powered by Easebuzz</span>
             </div>
+            <div className="grid grid-cols-3 gap-3">
+              {([
+                { id: 'upi' as const, label: 'UPI' },
+                { id: 'card' as const, label: 'Cards' },
+                { id: 'netbanking' as const, label: 'Net Banking' },
+              ]).map((option) => {
+                const selected = paymentMethod === 'easebuzz' && easebuzzChannel === option.id
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => {
+                      setEasebuzzChannel(option.id)
+                      setPaymentMethod('easebuzz')
+                    }}
+                    className={`h-12 rounded-xl flex items-center justify-center border-2 transition-all ${
+                      selected
+                        ? 'bg-black text-white border-black'
+                        : 'bg-transparent text-on-surface border-black/80 hover:bg-black hover:text-white'
+                    }`}
+                  >
+                    <span className="font-bold text-sm uppercase tracking-wide">{option.label}</span>
+                  </button>
+                )
+              })}
+            </div>
+            <p className="text-label-md text-secondary">
+              UPI, cards, and net banking are collected on Easebuzz. No card details are entered on playR.
+            </p>
             <div className="relative flex items-center py-4">
               <div className="flex-grow border-t border-secondary/20"></div>
               <span className="flex-shrink mx-4 text-label-md font-label-md text-secondary uppercase tracking-widest">OR</span>
@@ -303,48 +330,25 @@ function CheckoutForm() {
           </section>
 
           {/* Payment Methods */}
-          <section className="space-y-6">
+          <section id="checkout-payment" className="space-y-6 scroll-mt-32">
             <h2 className="text-headline-sm font-headline-sm">Payment</h2>
             <div className="space-y-3">
-              <label className="flex items-center p-4 border-2 border-secondary rounded-xl bg-white/50 cursor-pointer group">
+              <label className={`flex items-center p-4 border-2 rounded-xl cursor-pointer group transition-colors ${paymentMethod === 'easebuzz' ? 'border-secondary bg-white/50' : 'border-secondary/20 bg-surface-container-low hover:bg-surface-container'}`}>
                 <input 
-                  checked={paymentMethod === 'credit_card'} 
-                  onChange={() => setPaymentMethod('credit_card')}
+                  checked={paymentMethod === 'easebuzz'} 
+                  onChange={() => setPaymentMethod('easebuzz')}
                   className="w-4 h-4 text-secondary focus:ring-secondary mr-4" 
                   name="payment" 
                   type="radio" 
                 />
                 <div className="flex-grow">
-                  <span className="font-bold">Credit Card</span>
-                  <div className="flex gap-2 mt-2">
-                    <div className="w-8 h-5 bg-secondary-container rounded-sm"></div>
-                    <div className="w-8 h-5 bg-secondary-container rounded-sm"></div>
-                    <div className="w-8 h-5 bg-secondary-container rounded-sm"></div>
-                  </div>
+                  <span className="font-bold">Card / UPI / NetBanking</span>
+                  <span className="block text-label-md text-secondary mt-0.5">Powered by Easebuzz</span>
                 </div>
                 <span className="material-symbols-outlined text-secondary">lock</span>
               </label>
-
-              {paymentMethod === 'credit_card' && (
-                <div className="bg-surface-container p-6 rounded-xl border border-secondary/20 grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <input className="md:col-span-2 w-full bg-white border border-secondary/30 rounded-lg px-4 py-3 text-body-md outline-none focus:border-[#5c5c5b]" placeholder="Card number" type="text" />
-                  <input className="w-full bg-white border border-secondary/30 rounded-lg px-4 py-3 text-body-md outline-none focus:border-[#5c5c5b]" placeholder="Expiration date (MM / YY)" type="text" />
-                  <input className="w-full bg-white border border-secondary/30 rounded-lg px-4 py-3 text-body-md outline-none focus:border-[#5c5c5b]" placeholder="Security code" type="text" />
-                </div>
-              )}
-
-              <label className="flex items-center p-4 border border-secondary/20 rounded-xl bg-surface-container-low cursor-pointer hover:bg-surface-container transition-colors group">
-                <input 
-                  checked={paymentMethod === 'upi'} 
-                  onChange={() => setPaymentMethod('upi')}
-                  className="w-4 h-4 text-secondary focus:ring-secondary mr-4" 
-                  name="payment" 
-                  type="radio" 
-                />
-                <span className="font-bold">UPI / NetBanking</span>
-              </label>
               
-              <label className="flex items-center p-4 border border-secondary/20 rounded-xl bg-surface-container-low cursor-pointer hover:bg-surface-container transition-colors group">
+              <label className={`flex items-center p-4 border-2 rounded-xl cursor-pointer group transition-colors ${paymentMethod === 'cod' ? 'border-secondary bg-white/50' : 'border-secondary/20 bg-surface-container-low hover:bg-surface-container'}`}>
                 <input 
                   checked={paymentMethod === 'cod'} 
                   onChange={() => setPaymentMethod('cod')}
@@ -353,28 +357,6 @@ function CheckoutForm() {
                   type="radio" 
                 />
                 <span className="font-bold">Cash on Delivery (COD)</span>
-              </label>
-              
-              <label className="flex items-center p-4 border border-secondary/20 rounded-xl bg-surface-container-low cursor-pointer hover:bg-surface-container transition-colors group">
-                <input 
-                  checked={paymentMethod === 'razorpay'} 
-                  onChange={() => setPaymentMethod('razorpay')}
-                  className="w-4 h-4 text-secondary focus:ring-secondary mr-4" 
-                  name="payment" 
-                  type="radio" 
-                />
-                <span className="font-bold">Razorpay</span>
-              </label>
-              
-              <label className="flex items-center p-4 border border-secondary/20 rounded-xl bg-surface-container-low cursor-pointer hover:bg-surface-container transition-colors group">
-                <input 
-                  checked={paymentMethod === 'ccavenue'} 
-                  onChange={() => setPaymentMethod('ccavenue')}
-                  className="w-4 h-4 text-secondary focus:ring-secondary mr-4" 
-                  name="payment" 
-                  type="radio" 
-                />
-                <span className="font-bold">CCAvenue</span>
               </label>
             </div>
           </section>
