@@ -6,15 +6,7 @@ import { useCart } from './CartContext';
 import ProductSection from './ProductSection';
 import RecentlyVisited, { pushRecentlyVisited } from './RecentlyVisited';
 import { products, formatPrice, BluorngProduct } from '@/lib/bluorng-data';
-
-const SIZE_SETS: Record<string, string[]> = {
-  Caps: ['S/M', 'M/L', 'One Size'],
-  Headwear: ['One Size'],
-  Goggles: ['One Size'],
-  'Swim Caps': ['Kids', 'Adult'],
-};
-
-const UNAVAILABLE: Record<string, string[]> = { Caps: ['One Size'], 'Swim Caps': [] };
+import { SIZE_SETS, UNAVAILABLE_SIZES } from '@/lib/product-filters';
 
 const TINTS: Array<[string, string]> = [
   ['maroon', '#efe0e0'], ['red', '#f3e2df'], ['pink', '#f6e3ea'], ['orange', '#f5e8dc'],
@@ -43,7 +35,7 @@ interface ProductViewProps {
 export default function ProductView({ product }: ProductViewProps) {
   const cart = useCart();
   const sizes = SIZE_SETS[product.type] || ['One Size'];
-  const unavailable = UNAVAILABLE[product.type] || [];
+  const unavailable = UNAVAILABLE_SIZES[product.type] || [];
   const firstAvailable = sizes.find((s) => !unavailable.includes(s)) || 'One Size';
   const [size, setSize] = useState(sizes.length === 1 ? sizes[0] : firstAvailable);
   const [quantity, setQuantity] = useState(1);
@@ -101,43 +93,47 @@ export default function ProductView({ product }: ProductViewProps) {
 
         <aside className="pdp__side">
           <div className="pdp__panel">
-            <div className="pdp__toprow">
-              <div>
-                <h1 className="pdp__title">
-                  {product.title}
-                  <button 
-                    className="pdp__wish" 
-                    onClick={() => cart.toggleWishlist(product)}
-                    aria-label="Save to wishlist"
-                  >
-                    <BookmarkIcon filled={saved} />
-                  </button>
-                </h1>
-                <div className="pdp__price">
-                  {onSale && product.compareAt && <s>{formatPrice(product.compareAt)}</s>}
-                  <span>{formatPrice(product.price)}</span>
-                </div>
-                <div className="mt-2 text-xs font-semibold">
-                  {product.soldOut ? (
-                    <span className="text-red-500 bg-red-100 px-2 py-0.5 rounded">Sold Out</span>
-                  ) : (
-                    <span className="text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">In Stock</span>
-                  )}
-                </div>
+            <div className="pdp__header">
+              <h1 className="pdp__title">{product.title}</h1>
+              <button
+                type="button"
+                className="pdp__wish"
+                onClick={() => cart.toggleWishlist(product)}
+                aria-label="Save to wishlist"
+                aria-pressed={saved}
+              >
+                <BookmarkIcon filled={saved} />
+              </button>
+            </div>
+
+            <div className="pdp__meta">
+              <div className="pdp__price">
+                <span className="pdp__price-now">{formatPrice(product.price)}</span>
+                {onSale && product.compareAt && <s>{formatPrice(product.compareAt)}</s>}
               </div>
-              <button className="sizeguide-btn" onClick={() => setGuideOpen(true)}>
+              <span className={`pdp__stock ${product.soldOut ? 'is-out' : 'is-in'}`}>
+                {product.soldOut ? 'Sold out' : 'In stock'}
+              </span>
+            </div>
+
+            <div className="pdp__size-row">
+              <span className="pdp__label">Size</span>
+              <button type="button" className="sizeguide-btn" onClick={() => setGuideOpen(true)}>
                 Size Guide
               </button>
             </div>
 
-            <div className="sizes">
+            <div className="sizes" role="group" aria-label="Select size">
               {sizes.map((s) => {
                 const off = unavailable.includes(s) || product.soldOut;
                 return (
                   <button
                     key={s}
+                    type="button"
                     className={`size ${size === s && !off ? 'active' : ''} ${off ? 'disabled' : ''}`}
                     onClick={() => !off && setSize(s)}
+                    disabled={off}
+                    aria-pressed={size === s && !off}
                   >
                     {s}
                   </button>
@@ -145,29 +141,34 @@ export default function ProductView({ product }: ProductViewProps) {
               })}
             </div>
 
-            <div className="pdp__actions flex items-center gap-3">
+            <div className="pdp__qty-row">
+              <span className="pdp__label">Quantity</span>
               <div className="qty-stepper">
-                <button 
-                  className="qty-stepper__btn" 
+                <button
+                  type="button"
+                  className="qty-stepper__btn"
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                   aria-label="Decrease quantity"
                 >
-                  -
+                  −
                 </button>
                 <span className="qty-stepper__val">{quantity}</span>
-                <button 
-                  className="qty-stepper__btn" 
+                <button
+                  type="button"
+                  className="qty-stepper__btn"
                   onClick={() => setQuantity((q) => q + 1)}
                   aria-label="Increase quantity"
                 >
                   +
                 </button>
               </div>
+            </div>
 
-              <button className="pdp__atb flex-1" onClick={addToBag} disabled={product.soldOut}>
+            <div className="pdp__actions">
+              <button type="button" className="pdp__atb" onClick={addToBag} disabled={product.soldOut}>
                 {product.soldOut ? 'Sold out' : 'Add to Bag'}
               </button>
-              <button className="pdp__buy flex-1" onClick={buyNow} disabled={product.soldOut}>
+              <button type="button" className="pdp__buy" onClick={buyNow} disabled={product.soldOut}>
                 Buy Now
               </button>
             </div>

@@ -1,15 +1,15 @@
 'use client';
 
-import { useEffect, useRef, ReactNode, ElementType } from 'react';
+import { useEffect, useRef, ReactNode, ElementType, HTMLAttributes } from 'react';
 
-interface RevealProps {
+interface RevealProps extends HTMLAttributes<HTMLElement> {
   children: ReactNode;
   stagger?: boolean;
   className?: string;
   as?: ElementType;
 }
 
-export default function Reveal({ children, stagger = false, className = '', as: Tag = 'div' }: RevealProps) {
+export default function Reveal({ children, stagger = false, className = '', as: Tag = 'div', ...rest }: RevealProps) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -33,7 +33,7 @@ export default function Reveal({ children, stagger = false, className = '', as: 
   const Component = Tag as any;
 
   return (
-    <Component ref={ref} className={`${stagger ? 'reveal-stagger' : 'reveal'} ${className}`}>
+    <Component ref={ref} className={`${stagger ? 'reveal-stagger' : 'reveal'} ${className}`} {...rest}>
       {children}
     </Component>
   );

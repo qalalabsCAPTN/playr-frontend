@@ -491,7 +491,7 @@ export function getCollectionProducts(handle: string): BluorngProduct[] {
     );
   });
 
-  return matches.length > 0 ? matches : products.slice(0, 8);
+  return matches;
 }
 
 export function formatPrice(n: number): string {

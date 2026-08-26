@@ -1,11 +1,23 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import ProductCard from './ProductCard';
 import Reveal from './Reveal';
-import { collections, getCollectionProducts, filterChips, formatCollectionTitle } from '@/lib/bluorng-data';
-import { useCart } from './CartContext';
+import ProductFilterPanel from './ProductFilterPanel';
+import { collections, getCollectionProducts, formatCollectionTitle } from '@/lib/bluorng-data';
+import {
+  EMPTY_FILTERS,
+  ProductFilterState,
+  applyProductFilters,
+  countActiveFilters,
+  getActiveFilterPills,
+  getFilterFacets,
+  parseFilterSearchParams,
+  serializeFilterSearchParams,
+  toggleListValue,
+} from '@/lib/product-filters';
 
 interface CollectionViewProps {
   handle: string;
@@ -14,25 +26,77 @@ interface CollectionViewProps {
 export default function CollectionView({ handle }: CollectionViewProps) {
   const collectionTitle = formatCollectionTitle(handle);
   const col = collections[handle] || { title: collectionTitle, description: `Explore playR ${collectionTitle} products` };
-  const all = getCollectionProducts(handle);
-  const [chip, setChip] = useState('View all');
+  const all = useMemo(() => getCollectionProducts(handle), [handle]);
+  const facets = useMemo(() => getFilterFacets(all), [all]);
+
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const filters = useMemo(() => parseFilterSearchParams(searchParams), [searchParams]);
+
   const [gridCols, setGridCols] = useState<2 | 4>(4);
-  const [sortOrder, setSortOrder] = useState<string>('default');
-  const cart = useCart();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [draft, setDraft] = useState<ProductFilterState>(filters);
 
-  let items = chip === 'View all' ? [...all] : all.filter((p) => p.type === chip);
+  const items = useMemo(() => applyProductFilters(all, filters), [all, filters]);
+  const draftItems = useMemo(() => applyProductFilters(all, draft), [all, draft]);
+  const activeCount = countActiveFilters(filters);
+  const pills = getActiveFilterPills(filters);
 
-  if (sortOrder === 'price-low') {
-    items.sort((a, b) => a.price - b.price);
-  } else if (sortOrder === 'price-high') {
-    items.sort((a, b) => b.price - a.price);
-  } else if (sortOrder === 'name') {
-    items.sort((a, b) => a.title.localeCompare(b.title));
-  }
+  const writeFilters = useCallback((next: ProductFilterState) => {
+    const qs = serializeFilterSearchParams(next);
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  }, [pathname, router]);
+
+  const openDrawer = () => {
+    setDraft(filters);
+    setDrawerOpen(true);
+  };
+
+  const closeDrawer = () => setDrawerOpen(false);
+
+  const applyAndClose = () => {
+    writeFilters(draft);
+    setDrawerOpen(false);
+  };
+
+  const clearAndClose = () => {
+    const next = { ...EMPTY_FILTERS };
+    setDraft(next);
+    writeFilters(next);
+    setDrawerOpen(false);
+  };
+
+  const removePill = (group: keyof Omit<ProductFilterState, 'sort'>, value: string) => {
+    if (group === 'availability') {
+      writeFilters({ ...filters, availability: '' });
+      return;
+    }
+    writeFilters({ ...filters, [group]: toggleListValue(filters[group], value) });
+  };
+
+  const setCategoryChip = (category: string | null) => {
+    writeFilters({
+      ...filters,
+      categories: category ? [category] : [],
+    });
+  };
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setDrawerOpen(false);
+    };
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = '';
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [drawerOpen]);
 
   return (
     <div className="listing w-full max-w-[1720px] mx-auto px-6 sm:px-10 py-8 md:py-10">
-      {/* Breadcrumb Trail */}
       <nav className="flex items-center gap-2 text-xs text-[var(--muted)] mb-4">
         <Link href="/" className="hover:underline">Home</Link>
         <span>/</span>
@@ -44,65 +108,144 @@ export default function CollectionView({ handle }: CollectionViewProps) {
       <div className="listing__head flex flex-wrap items-center justify-between gap-4 mb-6">
         <div>
           <h1 className="listing__title text-2xl md:text-3xl font-extrabold tracking-tight">{collectionTitle}</h1>
-          <p className="text-xs text-[var(--muted)] mt-1">{col.description}</p>
+          <p className="text-xs text-[var(--muted)] mt-1">
+            {col.description}
+          </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          {/* Sort Dropdown */}
-          <select 
-            value={sortOrder}
-            onChange={(e) => setSortOrder(e.target.value)}
-            className="px-3 py-1.5 bg-[var(--chip)] border border-[var(--line)] rounded-[var(--radius-sm)] text-xs font-medium text-[var(--fg)] focus:outline-none cursor-pointer"
+        <div className="density-switch" role="group" aria-label="Product grid density">
+          <button
+            type="button"
+            onClick={() => setGridCols(2)}
+            className={gridCols === 2 ? 'is-active' : ''}
+            aria-pressed={gridCols === 2}
+            aria-label="2 column grid"
           >
-            <option value="default">Sort by: Featured</option>
-            <option value="price-low">Price: Low to High</option>
-            <option value="price-high">Price: High to Low</option>
-            <option value="name">Title: A - Z</option>
-          </select>
-
-          {/* Grid Layout Density Toggles */}
-          <div className="hidden sm:flex items-center bg-[var(--chip)] border border-[var(--line)] rounded-[var(--radius-sm)] p-1 gap-1">
-            <button
-              onClick={() => setGridCols(2)}
-              className={`px-2 py-1 text-xs font-bold rounded ${gridCols === 2 ? 'bg-[var(--fg)] text-[var(--panel)]' : 'text-[var(--muted)]'}`}
-              aria-label="2 Columns Grid"
-            >
-              2 Col
-            </button>
-            <button
-              onClick={() => setGridCols(4)}
-              className={`px-2 py-1 text-xs font-bold rounded ${gridCols === 4 ? 'bg-[var(--fg)] text-[var(--panel)]' : 'text-[var(--muted)]'}`}
-              aria-label="4 Columns Grid"
-            >
-              4 Col
-            </button>
-          </div>
-
-          <button className="listing__adv" onClick={() => cart.showToast('Filters menu active')}>
-            Advance Filters
+            2 Col
+          </button>
+          <button
+            type="button"
+            onClick={() => setGridCols(4)}
+            className={gridCols === 4 ? 'is-active' : ''}
+            aria-pressed={gridCols === 4}
+            aria-label="4 column grid"
+          >
+            4 Col
           </button>
         </div>
       </div>
 
-      {/* Category Chips */}
-      <div className="chips mb-6">
-        {filterChips.map((c) => (
-          <button key={c} className={`chip ${chip === c ? 'active' : ''}`} onClick={() => setChip(c)}>
-            {c}
-          </button>
-        ))}
+      <div className="collections-toolbar">
+        {facets.categories.length > 1 && (
+          <div className="chips collections-toolbar-chips">
+            <button
+              type="button"
+              className={`chip ${filters.categories.length === 0 ? 'active' : ''}`}
+              onClick={() => setCategoryChip(null)}
+            >
+              View all
+            </button>
+            {facets.categories.map((category) => (
+              <button
+                key={category}
+                type="button"
+                className={`chip ${filters.categories.length === 1 && filters.categories[0] === category ? 'active' : ''}`}
+                onClick={() => setCategoryChip(category)}
+              >
+                {category}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <button
+          type="button"
+          className={`listing__adv filter-trigger ${activeCount > 0 ? 'has-active' : ''}`}
+          onClick={openDrawer}
+          aria-expanded={drawerOpen}
+          aria-controls="collection-filters"
+        >
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M2 3.5h12M4.5 8h7M6.5 12.5h3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+          </svg>
+          <span>Filter</span>
+          {activeCount > 0 && <span className="filter-trigger__badge">{activeCount}</span>}
+        </button>
       </div>
 
-      {/* Product Grid */}
-      <Reveal stagger className={`pgrid ${gridCols === 2 ? 'pgrid--2col' : 'pgrid--4col'}`} as="div">
+      {pills.length > 0 && (
+        <div className="filter-pills mb-6">
+          {pills.map((pill) => (
+            <button
+              key={pill.key}
+              type="button"
+              className="filter-pill"
+              onClick={() => removePill(pill.group, pill.value)}
+            >
+              {pill.label}
+              <span aria-hidden>×</span>
+            </button>
+          ))}
+          <button type="button" className="filter-clear" onClick={clearAndClose}>
+            Clear all
+          </button>
+        </div>
+      )}
+
+      <p className="collections-count">{items.length} {items.length === 1 ? 'product' : 'products'}</p>
+
+      <Reveal stagger className="pgrid" data-cols={gridCols} as="div">
         {items.map((p) => (
           <ProductCard key={p.handle} product={p} gallery={true} />
         ))}
       </Reveal>
 
       {items.length === 0 && (
-        <p style={{ padding: '40px 4px', color: '#757575', fontSize: 13 }}>No products in this filter yet.</p>
+        <div className="filter-empty">
+          <p>No products match these filters.</p>
+          <button type="button" className="listing__adv" onClick={clearAndClose}>
+            Clear all
+          </button>
+        </div>
       )}
+
+      <div
+        className={`filters-scrim ${drawerOpen ? 'open' : ''}`}
+        onClick={closeDrawer}
+        aria-hidden={!drawerOpen}
+      />
+      <aside
+        id="collection-filters"
+        className={`filters-drawer ${drawerOpen ? 'open' : ''}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Product filters"
+        aria-hidden={!drawerOpen}
+        {...(!drawerOpen ? { inert: true } : {})}
+      >
+        <div className="filters-drawer__head">
+          <div>
+            <h2>Filter</h2>
+            <span className="filters-drawer__count">
+              {draftItems.length} {draftItems.length === 1 ? 'product' : 'products'}
+            </span>
+          </div>
+          <button type="button" onClick={closeDrawer} aria-label="Close filters" className="filters-drawer__close">
+            ×
+          </button>
+        </div>
+        <div className="filters-drawer__body">
+          <ProductFilterPanel facets={facets} value={draft} onChange={setDraft} />
+        </div>
+        <div className="filters-drawer__foot">
+          <button type="button" className="filter-btn-secondary" onClick={clearAndClose}>
+            Remove All
+          </button>
+          <button type="button" className="filter-btn-primary" onClick={applyAndClose}>
+            Apply
+          </button>
+        </div>
+      </aside>
     </div>
   );
 }
