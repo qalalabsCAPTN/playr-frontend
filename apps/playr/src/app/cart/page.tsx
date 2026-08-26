@@ -13,7 +13,7 @@ export default function CartPage() {
 
   if (cartItems.length === 0) {
     return (
-      <main className="mt-32 px-margin-mobile md:px-margin-desktop max-w-max-width mx-auto pb-32 min-h-[60vh] flex items-center justify-center">
+      <main className="mt-24 md:mt-32 px-margin-mobile md:px-margin-desktop max-w-max-width mx-auto pb-32 min-h-[60vh] flex items-center justify-center min-w-0 w-full overflow-x-hidden">
         <EmptyState 
           title="YOUR BAG IS LIGHT." 
           description="Looks like you haven't added anything to your cart yet. Explore our latest gear and elevate your performance."

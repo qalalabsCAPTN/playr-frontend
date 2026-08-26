@@ -13,13 +13,13 @@ export const EmptyState = React.forwardRef<HTMLDivElement, EmptyStateProps>(
     return (
       <div
         ref={ref}
-        className={cn("flex flex-col items-center justify-center py-stack-lg text-center", className)}
+        className={cn("flex flex-col items-center justify-center py-stack-lg text-center w-full max-w-full min-w-0 px-4", className)}
         {...props}
       >
-        <h2 className="text-display-lg-mobile md:text-display-lg font-black tracking-tighter mb-4 uppercase">
+        <h2 className="text-display-lg-mobile md:text-display-lg font-black tracking-tighter mb-4 uppercase break-words">
           {title}
         </h2>
-        <p className="font-body-lg text-body-lg text-secondary mb-8 max-w-md">
+        <p className="font-body-lg text-body-lg text-secondary mb-8 w-full max-w-full text-pretty">
           {description}
         </p>
         <button

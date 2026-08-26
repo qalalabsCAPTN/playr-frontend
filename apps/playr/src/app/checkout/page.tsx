@@ -34,28 +34,28 @@ function CheckoutForm() {
   const [easebuzzChannel, setEasebuzzChannel] = React.useState<'upi' | 'card' | 'netbanking'>('upi')
 
   return (
-    <main className="max-w-max-width mx-auto px-margin-mobile md:px-margin-desktop pt-32 pb-12">
+    <main className="max-w-max-width mx-auto px-margin-mobile md:px-margin-desktop pt-24 md:pt-32 pb-28 md:pb-12 min-w-0 overflow-x-hidden">
       {/* Progress Steps */}
-      <div className="flex items-center justify-center mb-12 gap-4">
+      <div className="checkout-steps flex items-center justify-center mb-12 gap-4">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center text-on-secondary text-label-md font-label-md">1</div>
           <span className="text-label-md font-label-md uppercase tracking-wider">Cart</span>
         </div>
-        <div className="w-12 h-[2px] bg-secondary"></div>
+        <div className="checkout-steps__line w-12 h-[2px] bg-secondary"></div>
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-full bg-primary-container flex items-center justify-center text-on-primary-container text-label-md font-label-md">2</div>
           <span className="text-label-md font-label-md uppercase tracking-wider font-bold">Checkout</span>
         </div>
-        <div className="w-12 h-[2px] bg-outline-variant"></div>
+        <div className="checkout-steps__line w-12 h-[2px] bg-outline-variant"></div>
         <div className="flex items-center gap-2 opacity-40">
           <div className="w-8 h-8 rounded-full bg-outline-variant flex items-center justify-center text-on-surface text-label-md font-label-md">3</div>
           <span className="text-label-md font-label-md uppercase tracking-wider">Success</span>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-12 items-start">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 items-start min-w-0">
         {/* Left Column: Checkout Forms */}
-        <div className="md:col-span-7 space-y-10">
+        <div className="md:col-span-7 space-y-10 min-w-0">
           {error && (
             <div className="bg-error-container text-on-error-container p-4 rounded-xl font-label-md border border-error/20">
               {error}
@@ -64,13 +64,13 @@ function CheckoutForm() {
 
           {/* Express Checkout — Easebuzz (Card / UPI / NetBanking) */}
           <section className="space-y-6">
-            <div className="flex items-end justify-between gap-4">
+            <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-end sm:justify-between">
               <h2 className="text-label-lg font-label-lg uppercase tracking-widest text-secondary flex items-center gap-2">
                 Express Checkout
               </h2>
               <span className="text-[11px] uppercase tracking-widest text-secondary/70">Powered by Easebuzz</span>
             </div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               {([
                 { id: 'upi' as const, label: 'UPI' },
                 { id: 'card' as const, label: 'Cards' },
@@ -86,18 +86,18 @@ function CheckoutForm() {
                       setEasebuzzChannel(option.id)
                       setPaymentMethod('easebuzz')
                     }}
-                    className={`h-12 rounded-xl flex items-center justify-center border-2 transition-all ${
+                    className={`h-12 min-w-0 rounded-xl flex items-center justify-center border-2 transition-all px-1 ${
                       selected
                         ? 'bg-black text-white border-black'
                         : 'bg-transparent text-on-surface border-black/80 hover:bg-black hover:text-white'
                     }`}
                   >
-                    <span className="font-bold text-sm uppercase tracking-wide">{option.label}</span>
+                    <span className="font-bold text-[11px] sm:text-sm uppercase tracking-wide text-center leading-tight">{option.label}</span>
                   </button>
                 )
               })}
             </div>
-            <p className="text-label-md text-secondary">
+            <p className="text-label-md text-secondary break-words pr-1">
               UPI, cards, and net banking are collected on Easebuzz. No card details are entered on playR.
             </p>
             <div className="relative flex items-center py-4">
@@ -109,7 +109,7 @@ function CheckoutForm() {
 
           {/* Contact Information */}
           <section className="space-y-6">
-            <div className="flex justify-between items-end">
+            <div className="flex flex-col gap-1 sm:flex-row sm:justify-between sm:items-end">
               <h2 className="text-headline-sm font-headline-sm">Contact</h2>
               <span className="text-label-md font-label-md text-secondary">Have an account? <Link href="/account" className="underline">Log in</Link></span>
             </div>

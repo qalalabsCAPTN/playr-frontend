@@ -39,6 +39,9 @@ const nextConfig = {
   experimental: {
     optimizePackageImports: ['lucide-react', '@playr/ui'],
   },
+  devIndicators: {
+    position: 'bottom-right',
+  },
   webpack: (config, { isServer }) => {
     if (!isServer) {
       config.resolve.fallback = {

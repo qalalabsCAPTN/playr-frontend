@@ -254,9 +254,13 @@ export default function Header() {
             </div>
           </nav>
 
-          <div className="flex items-center gap-2">
+          <button className="iconbtn iconbtn--menu" onClick={() => setMegaOpen((v) => !v)} aria-label="Menu">
+            {Icon.menu}
+          </button>
+
+          <div className="header-brand">
             <button 
-              className={`header__pill-plus ${megaOpen ? 'active' : ''}`}
+              className={`header__pill-plus header-desktop-only ${megaOpen ? 'active' : ''}`}
               onClick={() => setMegaOpen((v) => !v)}
               aria-label="Toggle menu"
             >
@@ -268,10 +272,10 @@ export default function Header() {
           </div>
 
           <div className="header__right">
-            <button className="iconbtn iconbtn--story" onClick={() => setStoryOpen(true)} aria-label="Stories">
+            <button className="iconbtn iconbtn--story header-desktop-only" onClick={() => setStoryOpen(true)} aria-label="Stories">
               <img src={stories[0].image} alt="" />
             </button>
-            <Link href="/collections/seattle-orcas" className="iconbtn" aria-label="Stores">
+            <Link href="/collections/seattle-orcas" className="iconbtn header-dock-dup" aria-label="Stores">
               {Icon.pin}
             </Link>
             <button 
@@ -286,7 +290,7 @@ export default function Header() {
               {Icon.search}
             </button>
             <button
-              className="iconbtn"
+              className="iconbtn header-dock-dup"
               onClick={() => (session ? router.push('/account') : setLoginOpen(true))}
               aria-label="Account"
             >
@@ -296,7 +300,7 @@ export default function Header() {
               {Icon.bookmark}
               {cart.wishlistCount > 0 && <span className="iconbtn__count">{cart.wishlistCount}</span>}
             </Link>
-            <button 
+            <button
               className="theme-toggle" 
               onClick={toggleTheme}
               aria-label="Toggle theme"
@@ -305,15 +309,29 @@ export default function Header() {
                 {theme === 'light' ? ThemeIcon.sun : ThemeIcon.moon}
               </span>
             </button>
-            <button className="iconbtn" onClick={() => cart.setOpen(true)} aria-label="Bag">
+            <button className="iconbtn header-dock-dup" onClick={() => cart.setOpen(true)} aria-label="Bag">
               {Icon.bag}
               {cart.count > 0 && <span className="iconbtn__count">{cart.count}</span>}
             </button>
-            <button className="iconbtn iconbtn--menu" onClick={() => setMegaOpen((v) => !v)} aria-label="Menu">
-              {Icon.menu}
-            </button>
           </div>
         </div>
+
+        {megaOpen && (
+          <div className="mega-tabs" role="tablist" aria-label="Shop menus">
+            {(['category', 'sports', 'brand', 'club'] as MenuTab[]).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === tab}
+                className={activeTab === tab ? 'is-active' : ''}
+                onClick={() => openTab(tab)}
+              >
+                {tab}
+              </button>
+            ))}
+          </div>
+        )}
 
         {searchOpen && (
           <div className="header__search-bar">
@@ -359,7 +377,7 @@ export default function Header() {
         )}
 
         {/* Original Sleek Mega Menu Panel (For Category, Sports, Brand) */}
-        <div className={`mega ${megaOpen && activeTab !== 'club' ? 'open' : ''}`}>
+        <div className={`mega ${megaOpen ? 'open' : ''} ${activeTab === 'club' ? 'mega--club' : ''}`}>
           {activeTab === 'category' && (
             <>
               <div>
@@ -458,6 +476,15 @@ export default function Header() {
                 ))}
               </div>
             </>
+          )}
+
+          {activeTab === 'club' && (
+            <div>
+              <h4>Player Club</h4>
+              <Link href="/earn-points" onClick={() => setMegaOpen(false)}>Player Club</Link>
+              <Link href="/earn-points" onClick={() => setMegaOpen(false)}>Win Giveaways</Link>
+              <Link href="/earn-points" onClick={() => setMegaOpen(false)}>Earn points</Link>
+            </div>
           )}
         </div>
       </header>

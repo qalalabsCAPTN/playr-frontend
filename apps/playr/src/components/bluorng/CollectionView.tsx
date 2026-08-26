@@ -96,7 +96,7 @@ export default function CollectionView({ handle }: CollectionViewProps) {
   }, [drawerOpen]);
 
   return (
-    <div className="listing w-full max-w-[1720px] mx-auto px-6 sm:px-10 py-8 md:py-10">
+    <div className="listing">
       <nav className="flex items-center gap-2 text-xs text-[var(--muted)] mb-4">
         <Link href="/" className="hover:underline">Home</Link>
         <span>/</span>
