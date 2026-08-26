@@ -34,7 +34,7 @@ export interface Order {
 import { getDbUserById, getDbOrdersByUserId } from '../db/db';
 
 export const MockAccountService = {
-  getProfile: async (userId: string = 'real_usr_8f92a'): Promise<UserProfile> => {
+  getProfile: async (userId: string): Promise<UserProfile> => {
     if (typeof window === 'undefined') {
       const user = await getDbUserById(userId);
       if (user) return user as any;
@@ -57,7 +57,7 @@ export const MockAccountService = {
     };
   },
   
-  getOrders: async (userId: string = 'real_usr_8f92a'): Promise<Order[]> => {
+  getOrders: async (userId: string): Promise<Order[]> => {
     if (typeof window === 'undefined') {
       return await getDbOrdersByUserId(userId) as any[];
     }

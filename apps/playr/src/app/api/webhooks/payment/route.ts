@@ -18,7 +18,7 @@ export async function POST(req: Request) {
       .update(rawBody)
       .digest("hex");
 
-    if (expectedSignature !== signature && process.env.NODE_ENV !== 'development') {
+    if (expectedSignature !== signature) {
       return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
     }
 

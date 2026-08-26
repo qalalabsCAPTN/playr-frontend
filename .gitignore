@@ -33,6 +33,9 @@ Thumbs.db
 *.swp
 *.swo
 
+# Local Claude/Cursor agent config
+.claude/
+
 # Debug logs
 npm-debug.log*
 pnpm-debug.log*

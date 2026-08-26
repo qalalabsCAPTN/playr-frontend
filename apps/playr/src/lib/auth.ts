@@ -40,6 +40,24 @@ export const authOptions: NextAuthOptions = {
         (session.user as any).id = token.id;
       }
       return session;
+    },
+    async redirect({ url, baseUrl }) {
+      if (url.startsWith("/")) return `${baseUrl}${url}`
+      try {
+        const dest = new URL(url)
+        if (dest.origin === baseUrl) return url
+        // Local multi-app: NextAuth defaults baseUrl to :3000 (StreetplayR).
+        // Keep PlayR on the origin that actually served this session.
+        if (process.env.NODE_ENV !== "production") {
+          const destHost = dest.hostname
+          if (destHost === "localhost" || destHost === "127.0.0.1") {
+            return url
+          }
+        }
+      } catch {
+        // fall through
+      }
+      return baseUrl
     }
   },
   pages: {

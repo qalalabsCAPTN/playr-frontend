@@ -5,6 +5,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { motion, AnimatePresence } from "framer-motion"
 import { signOut } from "next-auth/react"
+import { getClientPlayrOrigin } from "@/lib/site-origin"
 
 const links = [
   { href: "/account", label: "Dashboard", icon: "dashboard", exact: true },
@@ -25,7 +26,8 @@ function AccountSidebar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const handleLogout = async () => {
-    await signOut({ callbackUrl: "/" });
+    const origin = getClientPlayrOrigin();
+    await signOut({ callbackUrl: `${origin}/` });
   };
 
   return (

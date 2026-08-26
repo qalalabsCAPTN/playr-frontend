@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getServerSession } from 'next-auth/next';
+import { authOptions } from '@/lib/auth';
 import {
   getDbUserById,
   getDbOrdersByUserId,
@@ -34,6 +36,24 @@ import {
   createDbPersonalization,
   updateDbPersonalization
 } from '@playr/nectar-core';
+
+async function requireSessionUserId(): Promise<string | NextResponse> {
+  const session = await getServerSession(authOptions);
+  const id = (session?.user as { id?: string } | undefined)?.id;
+  if (!id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  return id;
+}
+
+async function requireSameUser(userId: string): Promise<string | NextResponse> {
+  const auth = await requireSessionUserId();
+  if (typeof auth !== "string") return auth;
+  if (auth !== userId) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+  return auth;
+}
 
 function calculateXPState(userId: string, xp: number) {
   const bronze = { id: 'bronze', name: 'Bronze', minXP: 0, maxXP: 499, benefits: ['Early access to sale announcements'], badgeIcon: 'workspace_premium' };
@@ -81,6 +101,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
 
     // 1. GET /api/identity/users/{userId}
     if (path[0] === 'identity' && path[1] === 'users' && path[2] && !path[3]) {
+      const auth = await requireSameUser(path[2]);
+      if (typeof auth !== "string") return auth;
       const user = await getDbUserById(path[2]);
       if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
       return NextResponse.json(user);
@@ -95,6 +117,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
 
     // 2. GET /api/identity/users/{userId}/orders
     if (path[0] === 'identity' && path[1] === 'users' && path[2] && path[3] === 'orders') {
+      const auth = await requireSameUser(path[2]);
+      if (typeof auth !== "string") return auth;
       const orders = await getDbOrdersByUserId(path[2]);
       return NextResponse.json(orders);
     }
@@ -708,8 +732,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ pat
 
     // POST /api/orders
     if (path[0] === 'orders' && !path[1]) {
+      const sessionUserId = await requireSessionUserId();
+      if (typeof sessionUserId !== "string") return sessionUserId;
+
       const { createDbOrder, updateDbUser, getDbUserById } = require('@playr/nectar-core');
-      const result = await createDbOrder(body);
+      const orderBody = { ...body, userId: sessionUserId };
+      const result = await createDbOrder(orderBody);
 
       // Auto-save personalization records
       const { createDbPersonalization } = require('@playr/nectar-core');
@@ -718,7 +746,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ pat
           await createDbPersonalization({
             orderId: result.order.displayId,
             productId: item.productId,
-            customerId: body.userId || 'guest',
+            customerId: sessionUserId,
             productVariantId: item.variantId || 'default',
             playerName: item.playerName,
             playerNumber: item.playerNumber,
@@ -729,8 +757,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ pat
       }
       
       // Update user wallet/loyalty points if they were deducted or if they earned points
-      if (body.userId && body.userId !== 'guest') {
-        const user = await getDbUserById(body.userId);
+      if (sessionUserId) {
+        const user = await getDbUserById(sessionUserId);
         if (user) {
           let walletBalance = user.walletBalance || 0;
           let rewardsPoints = user.rewardsPoints || 0;
@@ -754,7 +782,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ pat
           else if (xp >= 2000) newTier = 'gold';
           else if (xp >= 500) newTier = 'silver';
           
-          await updateDbUser(body.userId, {
+          await updateDbUser(sessionUserId, {
             walletBalance,
             rewardsPoints,
             xp,

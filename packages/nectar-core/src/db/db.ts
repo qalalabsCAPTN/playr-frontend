@@ -11,16 +11,55 @@ export const supabase = isSupabaseConfigured
   ? createClient(supabaseUrl, supabaseKey)
   : null;
 
-// Local JSON File DB config - statically analyzable to prevent Next.js node-file-trace from bundling the whole project
-function getDbFilePath(): string {
+function findMonorepoRoot(startDir: string): string | null {
+  let dir = startDir;
+  for (let i = 0; i < 8; i++) {
+    if (fs.existsSync(path.join(dir, 'pnpm-workspace.yaml'))) {
+      return dir;
+    }
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  return null;
+}
+
+// Local JSON File DB — repo-relative only. Never an absolute developer-machine path.
+export function getDbFilePath(): string {
   if (typeof window !== 'undefined') {
     return 'db_store.json';
   }
-  return process.env.VERCEL
-    ? path.resolve(process.cwd(), '..', '..', 'db_store.json')
-    : fs.existsSync(path.resolve(process.cwd(), 'db_store.json'))
-      ? path.resolve(process.cwd(), 'db_store.json')
-      : path.join('c:', 'Users', 'pc', 'Desktop', 'playR', 'db_store.json');
+
+  const cwd = process.cwd();
+  const envPath = process.env.PLAYR_DB_PATH;
+  if (envPath) {
+    return path.resolve(envPath);
+  }
+
+  const repoRoot = findMonorepoRoot(cwd);
+  const candidates = [
+    path.resolve(cwd, 'db_store.json'),
+    repoRoot ? path.join(repoRoot, 'db_store.json') : '',
+    path.resolve(cwd, '..', 'db_store.json'),
+    path.resolve(cwd, '..', '..', 'db_store.json'),
+  ].filter(Boolean);
+
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) {
+      return candidate;
+    }
+  }
+
+  if (repoRoot) {
+    return path.join(repoRoot, 'db_store.json');
+  }
+
+  // Vercel / app cwd: write attempt may fail and fall back to memory in loadDbData.
+  if (process.env.VERCEL) {
+    return path.resolve(cwd, '..', '..', 'db_store.json');
+  }
+
+  return path.resolve(cwd, 'db_store.json');
 }
 
 // Default Seed Data
@@ -1168,7 +1207,9 @@ export async function getDbOrders() {
 
 export async function getDbOrdersByUserId(userId: string) {
   const orders = await getDbOrders();
-  return orders.filter(o => o.userId === userId);
+  return orders
+    .filter(o => o.userId === userId)
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 }
 
 export async function createDbOrder(order: any) {

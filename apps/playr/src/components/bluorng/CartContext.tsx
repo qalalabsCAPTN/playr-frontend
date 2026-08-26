@@ -1,8 +1,15 @@
 /* eslint-disable no-unused-vars */
 'use client';
 
-import { createContext, useContext, useMemo, useState, useEffect, useCallback, ReactNode } from 'react';
+import { createContext, useContext, useMemo, useState, useCallback, ReactNode } from 'react';
 import { BluorngProduct } from '@/lib/bluorng-data';
+import { useCommerce } from '@/components/commerce/CommerceProvider';
+import {
+  bluorngToCartItem,
+  bluorngToWishlistItem,
+  cartItemToLine,
+  wishlistItemToBluorng,
+} from '@/lib/commerce-bridge';
 
 export interface CartLineItem {
   key: string;
@@ -34,123 +41,120 @@ interface CartContextType {
 const CartCtx = createContext<CartContextType | null>(null);
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const [items, setItems] = useState<CartLineItem[]>([]);
-  const [wishlist, setWishlist] = useState<BluorngProduct[]>([]);
-  const [open, setOpen] = useState(false);
+  const {
+    cartItems,
+    wishlistItems,
+    isCartDrawerOpen,
+    setIsCartDrawerOpen,
+    addToCart,
+    removeFromCart,
+    updateCartQuantity,
+    addToWishlist,
+    removeFromWishlist: removeCommerceWishlist,
+  } = useCommerce();
+
   const [toast, setToast] = useState('');
-  const [mounted, setMounted] = useState(false);
-
-  // Load cart & wishlist from localStorage
-  useEffect(() => {
-    setMounted(true);
-    try {
-      const storedCart = localStorage.getItem('playr_cart_items');
-      if (storedCart) setItems(JSON.parse(storedCart));
-      
-      const storedWishlist = localStorage.getItem('playr_wishlist');
-      if (storedWishlist) setWishlist(JSON.parse(storedWishlist));
-    } catch (e) {
-      console.error('Failed to load stored cart/wishlist', e);
-    }
-  }, []);
-
-  // Save cart & wishlist to localStorage
-  useEffect(() => {
-    if (!mounted) return;
-    try {
-      localStorage.setItem('playr_cart_items', JSON.stringify(items));
-      localStorage.setItem('playr_wishlist', JSON.stringify(wishlist));
-    } catch (e) {
-      console.error('Failed to save cart/wishlist', e);
-    }
-  }, [items, wishlist, mounted]);
-
-  const addItem = useCallback((product: BluorngProduct, size: string = 'M', qtyAdd: number = 1) => {
-    setItems((prev) => {
-      const key = product.handle + '|' + size;
-      const found = prev.find((i) => i.key === key);
-      if (found) {
-        return prev.map((i) => (i.key === key ? { ...i, qty: i.qty + qtyAdd } : i));
-      }
-      return [...prev, { key, product, size, qty: qtyAdd }];
-    });
-    setOpen(true);
-  }, []);
-
-  const updateQty = useCallback((key: string, delta: number) => {
-    setItems((prev) =>
-      prev
-        .map((i) => (i.key === key ? { ...i, qty: i.qty + delta } : i))
-        .filter((i) => i.qty > 0)
-    );
-  }, []);
-
-  const removeItem = useCallback((key: string) => {
-    setItems((prev) => prev.filter((i) => i.key !== key));
-  }, []);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(''), 2400);
   }, []);
 
+  const addItem = useCallback((product: BluorngProduct, size: string = 'M', qtyAdd: number = 1) => {
+    addToCart(bluorngToCartItem(product, size, qtyAdd));
+  }, [addToCart]);
+
+  const updateQty = useCallback((key: string, delta: number) => {
+    const line = cartItems.find((item) => item.id === key);
+    if (!line) return;
+    const nextQty = line.quantity + delta;
+    if (nextQty < 1) {
+      removeFromCart(key);
+      return;
+    }
+    updateCartQuantity(key, nextQty);
+  }, [cartItems, removeFromCart, updateCartQuantity]);
+
+  const removeItem = useCallback((key: string) => {
+    removeFromCart(key);
+  }, [removeFromCart]);
+
   const toggleWishlist = useCallback((product: BluorngProduct) => {
-    setWishlist((prev) => {
-      const exists = prev.some((p) => p.handle === product.handle);
-      if (exists) {
-        setToast('Removed from wishlist');
-        setTimeout(() => setToast(''), 2400);
-        return prev.filter((p) => p.handle !== product.handle);
-      } else {
-        setToast('Saved to wishlist');
-        setTimeout(() => setToast(''), 2400);
-        return [...prev, product];
-      }
-    });
-  }, []);
+    const exists = wishlistItems.some((item) => item.productId === product.handle);
+    if (exists) {
+      removeCommerceWishlist(product.handle);
+      showToast('Removed from wishlist');
+      return;
+    }
+    addToWishlist(bluorngToWishlistItem(product));
+    showToast('Saved to wishlist');
+  }, [wishlistItems, addToWishlist, removeCommerceWishlist, showToast]);
 
   const isInWishlist = useCallback((handle: string) => {
-    return wishlist.some((p) => p.handle === handle);
-  }, [wishlist]);
+    return wishlistItems.some((item) => item.productId === handle);
+  }, [wishlistItems]);
 
   const removeFromWishlist = useCallback((handle: string) => {
-    setWishlist((prev) => prev.filter((p) => p.handle !== handle));
-    setToast('Removed from wishlist');
-    setTimeout(() => setToast(''), 2400);
-  }, []);
+    removeCommerceWishlist(handle);
+    showToast('Removed from wishlist');
+  }, [removeCommerceWishlist, showToast]);
 
   const addAllWishlistToCart = useCallback(() => {
-    wishlist.forEach((product) => {
-      addItem(product, 'One Size', 1);
+    wishlistItems.forEach((item) => {
+      addToCart({
+        id: `${item.productId}|One Size`,
+        productId: item.productId,
+        variantId: 'One Size',
+        title: item.title,
+        price: item.price,
+        imageSrc: item.imageSrc,
+        colorName: 'Default',
+        size: 'One Size',
+        quantity: 1,
+      });
     });
-    setToast('All items added to bag!');
-    setTimeout(() => setToast(''), 2400);
-  }, [wishlist, addItem]);
+    showToast('All items added to bag!');
+  }, [wishlistItems, addToCart, showToast]);
 
   const value = useMemo(() => {
+    const items = cartItems.map(cartItemToLine);
+    const wishlist = wishlistItems.map(wishlistItemToBluorng);
     const count = items.reduce((n, i) => n + i.qty, 0);
     const total = items.reduce((n, i) => n + i.qty * i.product.price, 0);
-    const wishlistCount = wishlist.length;
 
     return {
       items,
       count,
       total,
-      open,
-      setOpen,
+      open: isCartDrawerOpen,
+      setOpen: setIsCartDrawerOpen,
       addItem,
       updateQty,
       removeItem,
       toast,
       showToast,
       wishlist,
-      wishlistCount,
+      wishlistCount: wishlist.length,
       toggleWishlist,
       isInWishlist,
       removeFromWishlist,
       addAllWishlistToCart,
     };
-  }, [items, open, addItem, updateQty, removeItem, toast, showToast, wishlist, toggleWishlist, isInWishlist, removeFromWishlist, addAllWishlistToCart]);
+  }, [
+    cartItems,
+    wishlistItems,
+    isCartDrawerOpen,
+    setIsCartDrawerOpen,
+    addItem,
+    updateQty,
+    removeItem,
+    toast,
+    showToast,
+    toggleWishlist,
+    isInWishlist,
+    removeFromWishlist,
+    addAllWishlistToCart,
+  ]);
 
   return <CartCtx.Provider value={value}>{children}</CartCtx.Provider>;
 }

@@ -3,6 +3,7 @@
 import crypto from "crypto";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
+import { getPaymentMode, isLiveRazorpayEnabled } from "@/lib/payment-mode";
 
 export async function createRazorpayOrderAction(amount: number) {
   const session = await getServerSession(authOptions);
@@ -11,23 +12,23 @@ export async function createRazorpayOrderAction(amount: number) {
     throw new Error("Unauthorized to create payment order");
   }
 
-  try {
-    // In production, you would call the Razorpay API directly here from the server:
-    // const razorpay = new Razorpay({ key_id: process.env.RAZORPAY_KEY, key_secret: process.env.RAZORPAY_SECRET });
-    // const order = await razorpay.orders.create({ amount: amount * 100, currency: "INR", receipt: `receipt_${Date.now()}` });
-    
-    // Simulating a real API call to the gateway
-    const mockProviderOrderId = `order_${crypto.randomBytes(8).toString('hex')}`;
-    
+  const mode = getPaymentMode();
+
+  if (!isLiveRazorpayEnabled()) {
+    if (mode === "production") {
+      throw new Error("Live Razorpay is not fully configured. Order was not charged.");
+    }
+    // Mock/test: never call the Razorpay Orders API.
+    const mockProviderOrderId = `order_mock_${crypto.randomBytes(8).toString("hex")}`;
     return {
       orderId: mockProviderOrderId,
       amount: amount * 100,
       currency: "INR",
+      mode,
     };
-  } catch (err) {
-    console.error("Failed to create Razorpay order", err);
-    throw new Error("Payment initialization failed");
   }
+
+  throw new Error("Live Razorpay order creation is not enabled in this storefront phase.");
 }
 
 export async function verifyPaymentSignatureAction(
@@ -41,18 +42,22 @@ export async function verifyPaymentSignatureAction(
     throw new Error("Unauthorized");
   }
 
-  // Security Verification (Production standard)
-  const secret = process.env.RAZORPAY_SECRET || "development_secret";
+  if (!isLiveRazorpayEnabled()) {
+    throw new Error("Live payment verification is disabled");
+  }
+
+  const secret = process.env.RAZORPAY_SECRET;
+  if (!secret) {
+    throw new Error("Razorpay secret is not configured");
+  }
+
   const body = razorpayOrderId + "|" + razorpayPaymentId;
   const expectedSignature = crypto
     .createHmac("sha256", secret)
     .update(body.toString())
     .digest("hex");
 
-  // Simulate success for dev environment if secrets match or if in mock mode
-  const isAuthentic = expectedSignature === razorpaySignature || process.env.NODE_ENV === 'development';
-
-  if (!isAuthentic) {
+  if (expectedSignature !== razorpaySignature) {
     throw new Error("Invalid payment signature");
   }
 

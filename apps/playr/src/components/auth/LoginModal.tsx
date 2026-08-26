@@ -1,24 +1,78 @@
 'use client';
 
 import React, { useState, MouseEvent } from 'react';
+import { signIn } from 'next-auth/react';
+import { useRouter } from 'next/navigation';
 
 interface LoginModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
+function splitName(fullName: string): { firstName: string; lastName: string } {
+  const trimmed = fullName.trim();
+  const space = trimmed.indexOf(' ');
+  if (space === -1) {
+    return { firstName: trimmed || 'Player', lastName: 'Member' };
+  }
+  return {
+    firstName: trimmed.slice(0, space),
+    lastName: trimmed.slice(space + 1).trim() || 'Member',
+  };
+}
+
 export default function LoginModal({ isOpen, onClose }: LoginModalProps) {
+  const router = useRouter();
   const [tab, setTab] = useState<'login' | 'register'>('login');
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
+  const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    onClose();
+    setError('');
+    setIsLoading(true);
+
+    try {
+      if (tab === 'register') {
+        const { firstName, lastName } = splitName(name);
+        const registerRes = await fetch('/api/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ firstName, lastName, email, password }),
+        });
+        const registerData = await registerRes.json();
+        if (!registerRes.ok) {
+          setError(registerData.error || 'Signup failed. Please try again.');
+          return;
+        }
+      }
+
+      const res = await signIn('credentials', {
+        redirect: false,
+        email,
+        password,
+      });
+
+      if (res?.error) {
+        setError(tab === 'register'
+          ? 'Account created, but sign-in failed. Try signing in.'
+          : 'Invalid email or password.');
+        return;
+      }
+
+      router.refresh();
+      onClose();
+    } catch {
+      setError('An unexpected error occurred.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -43,7 +97,10 @@ export default function LoginModal({ isOpen, onClose }: LoginModalProps) {
             className={`text-lg font-bold pb-2 relative transition-colors ${
               tab === 'login' ? 'text-[var(--fg)]' : 'text-[var(--muted)]'
             }`}
-            onClick={() => setTab('login')}
+            onClick={() => {
+              setTab('login');
+              setError('');
+            }}
           >
             Sign In
             {tab === 'login' && (
@@ -54,7 +111,10 @@ export default function LoginModal({ isOpen, onClose }: LoginModalProps) {
             className={`text-lg font-bold pb-2 relative transition-colors ${
               tab === 'register' ? 'text-[var(--fg)]' : 'text-[var(--muted)]'
             }`}
-            onClick={() => setTab('register')}
+            onClick={() => {
+              setTab('register');
+              setError('');
+            }}
           >
             Create Account
             {tab === 'register' && (
@@ -64,6 +124,10 @@ export default function LoginModal({ isOpen, onClose }: LoginModalProps) {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {error ? (
+            <p className="text-sm" role="alert">{error}</p>
+          ) : null}
+
           {tab === 'register' && (
             <div>
               <label className="block text-xs font-semibold uppercase text-[var(--muted)] mb-1">
@@ -119,6 +183,7 @@ export default function LoginModal({ isOpen, onClose }: LoginModalProps) {
 
           <button
             type="submit"
+            disabled={isLoading}
             className="w-full py-3 bg-[var(--fg)] text-[var(--panel)] font-bold text-sm rounded-[var(--radius-sm)] hover:opacity-90 transition-opacity mt-4"
           >
             {tab === 'login' ? 'SIGN IN' : 'CONTINUE'}

@@ -22,15 +22,15 @@ export default function AccountWishlistPage() {
   const handleMoveToCart = async (item: any) => {
     try {
       await addToCart({
-        id: `${item.productId}-${item.colorName || 'Default'}-${item.size || 'M'}`,
+        id: `${item.productId}|One Size`,
         productId: item.productId,
-        variantId: "default",
+        variantId: "One Size",
         title: item.title,
         price: item.price,
         imageSrc: item.imageSrc,
         quantity: 1,
         colorName: item.colorName || "Default",
-        size: item.size || "M"
+        size: "One Size"
       })
       await removeFromWishlist(item.productId)
       triggerToast(`Moved ${item.title} to bag!`)

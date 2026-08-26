@@ -18,6 +18,23 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function CollectionPage({ params }: { params: Promise<{ slug: string }> }) {
   const resolvedParams = await params;
+  const title = formatCollectionTitle(resolvedParams.slug);
+  const col = collections[resolvedParams.slug] || { title, description: `Shop the ${title} collection at playR.` };
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    "name": col.title,
+    "description": col.description,
+    "url": `https://playr.in/collections/${resolvedParams.slug}`,
+  };
 
-  return <CollectionView handle={resolvedParams.slug} />;
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <CollectionView handle={resolvedParams.slug} />
+    </>
+  );
 }

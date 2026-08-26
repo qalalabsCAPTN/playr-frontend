@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { useSession } from 'next-auth/react';
 import { useCart } from './CartContext';
 import StoryViewer from './StoryViewer';
 import LoginModal from '@/components/auth/LoginModal';
@@ -94,6 +95,8 @@ export default function Header() {
   const [searchQuery, setSearchQuery] = useState('');
   const cart = useCart();
   const pathname = usePathname();
+  const router = useRouter();
+  const { data: session } = useSession();
 
   const slugify = (str: string) =>
     str.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
@@ -282,7 +285,11 @@ export default function Header() {
             >
               {Icon.search}
             </button>
-            <button className="iconbtn" onClick={() => setLoginOpen(true)} aria-label="Account">
+            <button
+              className="iconbtn"
+              onClick={() => (session ? router.push('/account') : setLoginOpen(true))}
+              aria-label="Account"
+            >
               {Icon.user}
             </button>
             <Link href="/wishlist" className="iconbtn relative" aria-label="Wishlist">

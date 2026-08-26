@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useSession } from 'next-auth/react';
 import { useCart } from '@/components/bluorng/CartContext';
 import LoginModal from '@/components/auth/LoginModal';
 
@@ -41,6 +43,8 @@ const Icon = {
 export function MobileNavDock() {
   const [loginOpen, setLoginOpen] = useState(false);
   const cart = useCart();
+  const router = useRouter();
+  const { data: session } = useSession();
 
   return (
     <>
@@ -49,7 +53,10 @@ export function MobileNavDock() {
           {Icon.compass}
           <span>Explore</span>
         </Link>
-        <button className="mobilenav-dock__item" onClick={() => setLoginOpen(true)}>
+        <button
+          className="mobilenav-dock__item"
+          onClick={() => (session ? router.push('/account') : setLoginOpen(true))}
+        >
           {Icon.user}
           <span>Account</span>
         </button>

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { useCommerce } from "./CommerceProvider"
 import { useSession } from "next-auth/react"
 import { createRazorpayOrderAction, verifyPaymentSignatureAction } from "@/app/actions/payment"
+import { getPaymentMode, shouldLoadRazorpaySdk } from "@/lib/payment-mode"
 
 /* eslint-disable no-unused-vars */
 interface CheckoutContextType {
@@ -45,7 +46,7 @@ const CheckoutContext = createContext<CheckoutContextType | undefined>(undefined
 
 export function CheckoutProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter()
-  const { cartItems, cartSubtotal } = useCommerce()
+  const { cartItems, cartSubtotal, clearCart } = useCommerce()
   const { data: session } = useSession()
   
   const [email, setEmail] = useState("")
@@ -165,11 +166,13 @@ export function CheckoutProvider({ children }: { children: React.ReactNode }) {
       // This eliminates the fake timeout mocks.
       // E.g., const { orderId, paymentToken } = await createOrderAction({ ... })
       let paymentSuccess = false;
+      const paymentMode = getPaymentMode();
 
       // Initiate server action flow
       if (paymentMethod === 'razorpay') {
-         if (!process.env.NEXT_PUBLIC_RAZORPAY_KEY || process.env.NEXT_PUBLIC_RAZORPAY_KEY === 'rzp_test_mock') {
-           // Demo Mode: Trigger interactive sandbox simulation modal
+         if (!shouldLoadRazorpaySdk()) {
+           // Mock/test: never load checkout.razorpay.com. Simulation modal only.
+           console.info(`[playR payment] mode=${paymentMode} — Razorpay SDK skipped`);
            const simulatedSuccess = await new Promise<boolean>((resolve) => {
              setShowPaymentSimulation(true);
              setPaymentSimulationResolve(() => (success: boolean) => {
@@ -179,7 +182,6 @@ export function CheckoutProvider({ children }: { children: React.ReactNode }) {
            });
            paymentSuccess = simulatedSuccess;
          } else {
-           // Secure Order Creation via Server Action
            const gatewayOrder = await createRazorpayOrderAction(cartSubtotal);
 
            paymentSuccess = await new Promise<boolean>((resolve) => {
@@ -228,7 +230,7 @@ export function CheckoutProvider({ children }: { children: React.ReactNode }) {
           });
         }
       } else {
-         // Fallback for Credit Card / Cash on Delivery for Demo
+         console.info(`[playR payment] mode=${paymentMode} method=${paymentMethod} — mock path, no gateway SDK`);
          await new Promise(resolve => setTimeout(resolve, 1500));
          paymentSuccess = true;
       }
@@ -279,22 +281,31 @@ export function CheckoutProvider({ children }: { children: React.ReactNode }) {
         if (orderRes.ok) {
           const orderResult = await orderRes.json();
           const savedOrder = orderResult.order;
-          
-          await eventPublisher.emitPurchaseCompleted({
-            orderId: savedOrder.displayId,
-            userId: userId, 
-            totalAmount: finalTotal,
-            currency: 'INR',
-            paymentMethod: paymentMethod,
-            timestamp: new Date().toISOString(),
-            items: cartItems.map(item => ({
-              productId: item.productId,
-              quantity: item.quantity,
-              price: item.price
-            }))
-          });
+          if (!savedOrder?.displayId) {
+            setError("Order was not persisted. Cart was not cleared.");
+          } else {
+            clearCart();
 
-          router.push(`/checkout/success?orderId=${savedOrder.displayId}`);
+            try {
+              await eventPublisher.emitPurchaseCompleted({
+                orderId: savedOrder.displayId,
+                userId: userId, 
+                totalAmount: finalTotal,
+                currency: 'INR',
+                paymentMethod: paymentMethod,
+                timestamp: new Date().toISOString(),
+                items: cartItems.map(item => ({
+                  productId: item.productId,
+                  quantity: item.quantity,
+                  price: item.price
+                }))
+              });
+            } catch (emitErr) {
+              console.warn("purchase.completed emit failed after order save", emitErr);
+            }
+
+            router.push(`/checkout/success?orderId=${savedOrder.displayId}`);
+          }
         } else {
           const err = await orderRes.json();
           setError(err.error || "Failed to save order in database.");
@@ -343,7 +354,7 @@ export function CheckoutProvider({ children }: { children: React.ReactNode }) {
     }}>
       {children}
       {showPaymentSimulation && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9999] flex items-center justify-center p-4">
+        <div data-payment-mode={getPaymentMode()} className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9999] flex items-center justify-center p-4">
           <div className="bg-surface-container-lowest max-w-md w-full rounded-2xl border border-outline-variant/30 p-8 shadow-2xl space-y-6 text-center animate-fade-in">
             <div className="w-16 h-16 bg-primary-container/20 rounded-full flex items-center justify-center mx-auto text-primary text-3xl">
               <span className="material-symbols-outlined text-3xl">credit_score</span>
