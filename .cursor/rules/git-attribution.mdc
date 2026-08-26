@@ -1,0 +1,20 @@
+---
+description: Git commits are Qala Labs only; never attribute Cursor as co-author
+alwaysApply: true
+---
+
+# Git attribution
+
+Author and committer for every commit in this repo:
+
+`Qala Labs <qalakaar.qalalabs@gmail.com>`
+
+When creating commits, pass author explicitly. Do not change git config.
+
+```
+git -c user.name="Qala Labs" -c user.email="qalakaar.qalalabs@gmail.com" commit --author="Qala Labs <qalakaar.qalalabs@gmail.com>" -m "..."
+```
+
+Never add `Co-authored-by: Cursor` or `cursoragent`. Never add any AI co-author trailer.
+
+If a commit tool injects a Cursor co-author line, strip it before the commit lands.
