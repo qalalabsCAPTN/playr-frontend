@@ -4,18 +4,25 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 
 const CDN = 'https://cdn.shopify.com/s/files/1/0679/5939/0427/files';
+
+/** Live Shopify campaign slides — Bluorng presentation (arrows/dots/CTA/aspect). */
 const SLIDES = [
   { src: `${CDN}/playR_sub_banner_jpg.jpg?v=1783589812`, alt: 'playR — Perform. Play. Repeat.', href: '/collections/all-products' },
   { src: `${CDN}/Artboard_8.jpg_2.jpg`, alt: 'Unmatched style. Unstoppable performance.', href: '/collections/all-products' },
   { src: `${CDN}/Artboard_1.jpg_16.jpg?v=1782108677`, alt: 'playR training range', href: '/collections/new-in' },
   { src: `${CDN}/Artboard_4.jpg_8.jpg?v=1779694962`, alt: 'Wear your new look — up to 50% off', href: '/collections/all-products' },
-  { src: `${CDN}/Artboard_2.jpg_10.jpg?v=1779694962`, alt: 'Refined looks that always shine', href: '/collections/all-products' },
+  { src: `${CDN}/Artboard_2.jpg_10.jpg?v=1779694962`, alt: 'Refined looks that always shine', href: '/collections/polos' },
 ];
 
 export default function Hero() {
   const [slides, setSlides] = useState(SLIDES);
   const [idx, setIdx] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const dropSlide = useCallback((src: string) => {
     setSlides((prev) => {
@@ -33,6 +40,10 @@ export default function Hero() {
 
   const step = (dir: number) => setIdx((i) => (i + dir + slides.length) % slides.length);
   const current = slides[Math.min(idx, slides.length - 1)];
+
+  if (!mounted) {
+    return <section className="hero hero--banner" style={{ minHeight: 320 }} aria-hidden />;
+  }
 
   return (
     <section

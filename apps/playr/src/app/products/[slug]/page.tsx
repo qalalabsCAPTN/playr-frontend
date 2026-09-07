@@ -12,7 +12,8 @@ import { useSession } from "next-auth/react"
 import { useRouter } from "next/navigation"
 import { cn } from "@playr/ui"
 import ProductView from "@/components/bluorng/ProductView"
-import { getProduct as getBluorngProduct } from "@/lib/bluorng-data"
+import { getProduct as getBluorngProduct, type BluorngProduct } from "@/lib/bluorng-data"
+import { getStorefrontProduct } from "@/lib/catalog"
 
 // HTML5 Canvas Jersey Drawing Engine (DPI and Vector-based responsive rendering)
 const drawJersey = (
@@ -261,7 +262,39 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
     return <ProductView product={bluorngProduct} />;
   }
 
-  return <DefaultProductDetailPage slug={resolvedParams.slug} />;
+  return <ResolvedProductPage slug={resolvedParams.slug} />;
+}
+
+function ResolvedProductPage({ slug }: { slug: string }) {
+  const [live, setLive] = React.useState<BluorngProduct | null | undefined>(undefined)
+
+  React.useEffect(() => {
+    let cancelled = false
+    getStorefrontProduct(slug)
+      .then((product) => {
+        if (!cancelled) setLive(product)
+      })
+      .catch(() => {
+        if (!cancelled) setLive(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [slug])
+
+  if (live === undefined) {
+    return (
+      <div className="listing" style={{ padding: '80px 24px', textAlign: 'center', color: 'var(--muted)' }}>
+        Loading product…
+      </div>
+    )
+  }
+
+  if (live) {
+    return <ProductView product={live} />
+  }
+
+  return <DefaultProductDetailPage slug={slug} />
 }
 
 function DefaultProductDetailPage({ slug }: { slug: string }) {

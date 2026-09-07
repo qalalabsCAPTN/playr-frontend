@@ -6,6 +6,7 @@ export interface ShippingAddress {
   state: string;
   pinCode: string;
   phone: string;
+  country?: string;
 }
 
 export type PaymentMethod = 'credit_card' | 'upi' | 'cod' | 'razorpay' | 'ccavenue' | 'easebuzz';

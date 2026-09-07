@@ -1173,15 +1173,25 @@ export async function getDbUserById(id: string) {
 
 export async function createDbUser(user: any) {
   const db = loadDbData();
+  // Strip privileged fields — role is always member on signup.
+  const {
+    role: _role,
+    walletBalance: _wb,
+    rewardsPoints: _rp,
+    xp: _xp,
+    tier: _tier,
+    ...safe
+  } = user || {};
   const newUser = {
     id: `usr_${Math.random().toString(36).substring(2, 9)}`,
+    ...safe,
     walletBalance: 0,
     rewardsPoints: 0,
     tier: 'bronze',
     xp: 0,
-    addresses: [],
+    role: 'member',
+    addresses: safe.addresses || [],
     memberSince: new Date().getFullYear(),
-    ...user
   };
   db.users.push(newUser);
   saveDbData(db);
@@ -1193,7 +1203,31 @@ export async function updateDbUser(userId: string, updates: any) {
   const db = loadDbData();
   const idx = db.users.findIndex(u => u.id === userId);
   if (idx !== -1) {
-    db.users[idx] = { ...db.users[idx], ...updates };
+    // Block client privilege escalation / wallet tampering via generic update.
+    const {
+      role: _r,
+      walletBalance: _w,
+      rewardsPoints: _p,
+      xp: _x,
+      tier: _t,
+      password: _pw,
+      id: _id,
+      ...safe
+    } = updates || {};
+    db.users[idx] = { ...db.users[idx], ...safe };
+    saveDbData(db);
+    return db.users[idx];
+  }
+  return null;
+}
+
+/** Server-only privileged update (wallet, XP, role). Never expose to client payloads. */
+export async function updateDbUserPrivileged(userId: string, updates: any) {
+  const db = loadDbData();
+  const idx = db.users.findIndex(u => u.id === userId);
+  if (idx !== -1) {
+    const { id: _id, ...safe } = updates || {};
+    db.users[idx] = { ...db.users[idx], ...safe };
     saveDbData(db);
     return db.users[idx];
   }
@@ -1220,6 +1254,9 @@ export async function createDbOrder(order: any) {
     date: new Date().toISOString(),
     status: 'processing',
     paymentStatus: 'pending',
+    nectarEmitted: false,
+    platform: 'playr',
+    brandId: 'playr',
     ...order
   };
   db.orders.push(newOrder);
@@ -1246,6 +1283,25 @@ export async function createDbOrder(order: any) {
 
   await addDbAuditLog(order.userId, 'create_order', `Created order display ID: ${newOrder.displayId}`);
   return { order: newOrder, shipment: newShipment };
+}
+
+export async function getDbOrderById(orderId: string) {
+  const db = loadDbData();
+  return db.orders.find((o: any) => o.id === orderId || o.displayId === orderId) || null;
+}
+
+export async function getDbOrderByPaymentIntent(txnid: string) {
+  const db = loadDbData();
+  return db.orders.find((o: any) => o.paymentIntentId === txnid) || null;
+}
+
+export async function updateDbOrderPaymentFields(orderId: string, fields: Record<string, unknown>) {
+  const db = loadDbData();
+  const idx = db.orders.findIndex((o: any) => o.id === orderId || o.displayId === orderId);
+  if (idx === -1) return null;
+  db.orders[idx] = { ...db.orders[idx], ...fields };
+  saveDbData(db);
+  return db.orders[idx];
 }
 
 export async function updateDbOrderStatus(orderId: string, status: any) {

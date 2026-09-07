@@ -3,5 +3,13 @@
   "buildCommand": "cd ../.. && pnpm run build --filter=playr",
   "installCommand": "pnpm install --frozen-lockfile",
   "framework": "nextjs",
-  "outputDirectory": ".next"
+  "outputDirectory": ".next",
+  "crons": [
+    { "path": "/api/cron/sync-products", "schedule": "0 */6 * * *" },
+    { "path": "/api/cron/sync-inventory", "schedule": "*/30 * * * *" },
+    { "path": "/api/cron/release-expired-reservations", "schedule": "*/5 * * * *" },
+    { "path": "/api/cron/reconciliation", "schedule": "0 * * * *" },
+    { "path": "/api/cron/flush-nectar-outbox", "schedule": "*/10 * * * *" },
+    { "path": "/api/cron/sync-order-status", "schedule": "*/20 * * * *" }
+  ]
 }

@@ -7,7 +7,7 @@ export default function Footer() {
     <>
       <div className="popstrip">
         <b>Popular searches</b>
-        <Link href="/collections/caps">Shop by category</Link>
+        <Link href="/collections/t-shirt">Shop by category</Link>
         <Link href="/collections/new-in">Shop by style</Link>
         <Link href="/collections/all-products">Shop by color</Link>
       </div>
@@ -30,21 +30,22 @@ export default function Footer() {
           </div>
           <div>
             <h4>Order Support</h4>
-            <Link href="/">Make a return/Exchange</Link>
-            <Link href="/">Refund/Exchange policy</Link>
-            <Link href="/">Track your order</Link>
-            <Link href="/">Shipping policy</Link>
-            <Link href="/">FAQ&apos;s</Link>
-            <Link href="/">Terms</Link>
+            <Link href="/account/returns">Make a return/Exchange</Link>
+            <Link href="/pages/returns">Refund/Exchange policy</Link>
+            <Link href="/account/tracking">Track your order</Link>
+            <Link href="/pages/faq">Shipping policy</Link>
+            <Link href="/pages/faq">FAQ&apos;s</Link>
+            <Link href="/pages/terms">Terms</Link>
           </div>
           <div>
             <h4>We are playR</h4>
-            <Link href="/">Our story</Link>
-            <Link href="/">Walk-in Stores</Link>
-            <Link href="/">Collaborations</Link>
-            <Link href="/">Careers</Link>
-            <Link href="/">Media</Link>
-            <Link href="/">Blogs</Link>
+            <Link href="/about">Our story</Link>
+            <Link href="/lookbook">Lookbook</Link>
+            <Link href="/account?tab=rewards">Earn Rewards</Link>
+            <Link href="/b2b">B2B &amp; Teamwear</Link>
+            <Link href="/collections/jersey">Official Jerseys</Link>
+            <Link href="/collections/equipments">Equipment</Link>
+            <Link href="/collections/all-products">Full Catalog</Link>
           </div>
           <div className="footer__bag" aria-hidden>
             <div className="footer__bag-shape">

@@ -1,6 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
 import {
   getDbUserById,
   getDbOrdersByUserId,
@@ -12,10 +10,8 @@ import {
   createDbSupportTicket,
   getDbUsers,
   getDbCommunityFeed,
-  addDbCommunityFeedEntry,
   addDbAuditLog,
   getDbAuditLogs,
-  updateDbUser,
   getDbSupportTickets,
   getDbLeads,
   getDbOrders,
@@ -36,24 +32,6 @@ import {
   createDbPersonalization,
   updateDbPersonalization
 } from '@playr/nectar-core';
-
-async function requireSessionUserId(): Promise<string | NextResponse> {
-  const session = await getServerSession(authOptions);
-  const id = (session?.user as { id?: string } | undefined)?.id;
-  if (!id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  return id;
-}
-
-async function requireSameUser(userId: string): Promise<string | NextResponse> {
-  const auth = await requireSessionUserId();
-  if (typeof auth !== "string") return auth;
-  if (auth !== userId) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
-  return auth;
-}
 
 function calculateXPState(userId: string, xp: number) {
   const bronze = { id: 'bronze', name: 'Bronze', minXP: 0, maxXP: 499, benefits: ['Early access to sale announcements'], badgeIcon: 'workspace_premium' };
@@ -101,8 +79,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
 
     // 1. GET /api/identity/users/{userId}
     if (path[0] === 'identity' && path[1] === 'users' && path[2] && !path[3]) {
-      const auth = await requireSameUser(path[2]);
-      if (typeof auth !== "string") return auth;
       const user = await getDbUserById(path[2]);
       if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
       return NextResponse.json(user);
@@ -117,8 +93,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
 
     // 2. GET /api/identity/users/{userId}/orders
     if (path[0] === 'identity' && path[1] === 'users' && path[2] && path[3] === 'orders') {
-      const auth = await requireSameUser(path[2]);
-      if (typeof auth !== "string") return auth;
       const orders = await getDbOrdersByUserId(path[2]);
       return NextResponse.json(orders);
     }
@@ -234,23 +208,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
       const data = await getDbCmsData(path[1]);
       if (!data) return NextResponse.json({ error: "CMS Page not found" }, { status: 404 });
       return NextResponse.json(data);
-    }
-
-    // GET /api/catalog/uniware-overlay
-    if (path[0] === 'catalog' && path[1] === 'uniware-overlay') {
-      const { getStaticUniwareOverlay } = await import('@/lib/uniware/overlay');
-      const fs = await import('node:fs');
-      const pathMod = await import('node:path');
-      const candidates = [
-        pathMod.join(process.cwd(), 'src/lib/uniware/price-overlay.json'),
-        pathMod.join(process.cwd(), 'apps/playr/src/lib/uniware/price-overlay.json'),
-      ];
-      for (const file of candidates) {
-        if (fs.existsSync(file)) {
-          return NextResponse.json(JSON.parse(fs.readFileSync(file, 'utf8')));
-        }
-      }
-      return NextResponse.json(getStaticUniwareOverlay());
     }
 
     // 11. GET /api/products
@@ -388,8 +345,51 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ pat
       body = await req.json();
     }
 
-    // Register User
+    // Register User — Supabase Auth + profile (role locked to member/customer)
     if (path[0] === 'register') {
+      const { hashPasswordForStorage } = require('@/lib/password');
+      const { isSupabaseConfigured } = require('@/lib/db/brand');
+      if (!body.password || String(body.password).length < 8) {
+        return NextResponse.json({ error: "Password must be at least 8 characters" }, { status: 400 });
+      }
+      if (!body.email) {
+        return NextResponse.json({ error: "Email required" }, { status: 400 });
+      }
+
+      if (isSupabaseConfigured()) {
+        try {
+          const { ensurePlayrCustomer } = require('@/lib/db/users');
+          const { createAdminClient } = require('@/lib/supabase/admin');
+          const admin = createAdminClient();
+          const existing = await admin
+            .from('profiles')
+            .select('id')
+            .ilike('email', String(body.email).trim())
+            .maybeSingle();
+          if (existing?.id) {
+            return NextResponse.json({ error: "Email already exists" }, { status: 400 });
+          }
+          const ensured = await ensurePlayrCustomer({
+            email: body.email,
+            name: `${body.firstName || ''} ${body.lastName || ''}`.trim(),
+            passwordPlain: body.password,
+          });
+          // Store hash marker in user_metadata already; never return password
+          return NextResponse.json({
+            success: true,
+            user: {
+              id: ensured.id,
+              email: ensured.email,
+              firstName: body.firstName,
+              lastName: body.lastName,
+              role: 'member',
+            },
+          });
+        } catch (err: any) {
+          return NextResponse.json({ error: err?.message || 'Registration failed' }, { status: 500 });
+        }
+      }
+
       const { createDbUser, getDbUserByEmail } = require('@playr/nectar-core');
       const existing = await getDbUserByEmail(body.email);
       if (existing) {
@@ -397,12 +397,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ pat
       }
       const user = await createDbUser({
         email: body.email,
-        password: body.password,
+        password: hashPasswordForStorage(body.password),
         firstName: body.firstName,
         lastName: body.lastName,
-        phone: body.phone || ''
+        phone: body.phone || '',
+        role: 'member',
       });
-      return NextResponse.json({ success: true, user });
+      const safeUser = { ...user };
+      delete safeUser.password;
+      return NextResponse.json({ success: true, user: safeUser });
     }
 
     // Forgot Password
@@ -562,6 +565,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ pat
 
     // 3. POST /api/loyalty/rewards/{rewardId}/redeem
     if (path[0] === 'loyalty' && path[1] === 'rewards' && path[2] && path[3] === 'redeem') {
+      const { getDbUserById, updateDbUserPrivileged, addDbAuditLog, addDbCommunityFeedEntry } = require('@playr/nectar-core');
       const userId = body.userId;
       const user = await getDbUserById(userId);
       if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
@@ -597,7 +601,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ pat
       };
       const updatedTxns = [newTxn, ...txns];
 
-      await updateDbUser(userId, {
+      await updateDbUserPrivileged(userId, {
         rewardsPoints: user.rewardsPoints - reward.cost,
         xp: updatedXP,
         tier: newTier,
@@ -747,67 +751,17 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ pat
       return NextResponse.json(shipment);
     }
 
-    // POST /api/orders
+    // POST /api/orders — DISABLED for client-authoritative totals.
+    // Use POST /api/checkout/create (server-quoted) instead.
     if (path[0] === 'orders' && !path[1]) {
-      const sessionUserId = await requireSessionUserId();
-      if (typeof sessionUserId !== "string") return sessionUserId;
-
-      const { createDbOrder, updateDbUser, getDbUserById } = require('@playr/nectar-core');
-      const orderBody = { ...body, userId: sessionUserId };
-      const result = await createDbOrder(orderBody);
-
-      // Auto-save personalization records
-      const { createDbPersonalization } = require('@playr/nectar-core');
-      for (const item of (body.items || [])) {
-        if (item.isPersonalized) {
-          await createDbPersonalization({
-            orderId: result.order.displayId,
-            productId: item.productId,
-            customerId: sessionUserId,
-            productVariantId: item.variantId || 'default',
-            playerName: item.playerName,
-            playerNumber: item.playerNumber,
-            previewImageUrl: item.previewImageUrl,
-            status: 'placed'
-          });
-        }
-      }
-      
-      // Update user wallet/loyalty points if they were deducted or if they earned points
-      if (sessionUserId) {
-        const user = await getDbUserById(sessionUserId);
-        if (user) {
-          let walletBalance = user.walletBalance || 0;
-          let rewardsPoints = user.rewardsPoints || 0;
-          let xp = user.xp || 0;
-          
-          if (body.walletDeducted) {
-            walletBalance -= body.walletDeducted;
-          }
-          if (body.rewardsDeducted) {
-            rewardsPoints -= body.rewardsDeducted;
-            xp -= body.rewardsDeducted;
-          }
-          
-          // Earn points (e.g. 10% of total paid as points and XP)
-          const earned = Math.round(body.total * 0.1);
-          rewardsPoints += earned;
-          xp += earned;
-          
-          let newTier = 'bronze';
-          if (xp >= 5000) newTier = 'elite';
-          else if (xp >= 2000) newTier = 'gold';
-          else if (xp >= 500) newTier = 'silver';
-          
-          await updateDbUser(sessionUserId, {
-            walletBalance,
-            rewardsPoints,
-            xp,
-            tier: newTier
-          });
-        }
-      }
-      return NextResponse.json(result);
+      return NextResponse.json(
+        {
+          error:
+            'Direct order creation is disabled. Use /api/checkout/create with server-authoritative totals.',
+          code: 'USE_CHECKOUT_CREATE',
+        },
+        { status: 410 }
+      );
     }
 
     // 14. POST /api/cms/{pageId}/update
@@ -820,7 +774,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ pat
 
     // 15. POST /api/products/{slug}/reviews
     if (path[0] === 'products' && path[1] && path[2] === 'reviews') {
-      const { createDbReview, getDbUserById, updateDbUser, addDbAuditLog, addDbCommunityFeedEntry, getDbProductBySlug } = require('@playr/nectar-core');
+      const { createDbReview, getDbUserById, updateDbUserPrivileged, addDbAuditLog, addDbCommunityFeedEntry, getDbProductBySlug } = require('@playr/nectar-core');
       const product = await getDbProductBySlug(path[1]);
       const pId = product ? product.id : path[1];
       const review = await createDbReview({
@@ -839,7 +793,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ pat
           else if (newXP >= 2000) newTier = 'gold';
           else if (newXP >= 500) newTier = 'silver';
           
-          await updateDbUser(body.userId, { 
+          await updateDbUserPrivileged(body.userId, { 
             xp: newXP, 
             rewardsPoints: (user.rewardsPoints || 0) + 200,
             tier: newTier 
@@ -904,20 +858,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ pat
         console.error("Upload handler failed:", e);
         return NextResponse.json({ error: e.message || "Upload failed" }, { status: 500 });
       }
-    }
-
-    // POST /api/admin/uniware/sync
-    if (path[0] === 'admin' && path[1] === 'uniware' && path[2] === 'sync') {
-      const session = await getServerSession(authOptions);
-      if (!session?.user) {
-        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-      }
-      const { syncUniwarePrices } = await import('@/lib/uniware/sync');
-      const result = await syncUniwarePrices();
-      if (result.ok) {
-        await addDbAuditLog('admin', 'uniware_sync', `Synced ${result.matched} Uniware prices / GST rows.`);
-      }
-      return NextResponse.json(result, { status: result.ok ? 200 : 503 });
     }
 
     // POST /api/personalizations

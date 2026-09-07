@@ -7,7 +7,7 @@ import Header from '@/components/bluorng/Header';
 import CartDrawer from '@/components/bluorng/CartDrawer';
 import Footer from '@/components/bluorng/Footer';
 import SmoothScroll from '@/components/layout/SmoothScroll';
-import { MobileNavDock } from '@/components/layout/MobileNavDock';
+import StarsBackground from '@/components/bluorng/StarsBackground';
 
 export function StorefrontShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -20,11 +20,11 @@ export function StorefrontShell({ children }: { children: React.ReactNode }) {
   return (
     <CartProvider>
       <SmoothScroll />
+      <StarsBackground />
       <Header />
       <div className="page-frame" />
-      <main className="flex-1">{children}</main>
+      <main className="flex-1 relative z-[1]">{children}</main>
       <CartDrawer />
-      <MobileNavDock />
       <Footer />
     </CartProvider>
   );

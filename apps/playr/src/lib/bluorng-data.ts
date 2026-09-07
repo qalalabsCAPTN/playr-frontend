@@ -1,5 +1,3 @@
-import { applyHandleOverlay } from '@/lib/uniware/overlay';
-
 // playR catalog — pulled from the playR Shopify store (full image galleries)
 const CDN = 'https://cdn.shopify.com/s/files/1/0679/5939/0427/files';
 const img = (f: string) => `${CDN}/${f}`;
@@ -15,10 +13,6 @@ export interface BluorngProduct {
   description: string;
   details: string[];
   soldOut?: boolean;
-  sku?: string;
-  gstRate?: number | null;
-  gstTaxTypeCode?: string;
-  hsnCode?: string;
 }
 
 export const products: BluorngProduct[] = [
@@ -395,10 +389,25 @@ export const products: BluorngProduct[] = [
 
 export const collections: Record<string, { title: string; description: string }> = {
   // Category - Apparels
-  'new-in': { title: 'Latest Drop', description: 'The newest performance sportswear and gear from playR.' },
-  'all-products': { title: 'All Products', description: 'Explore the complete playR collection.' },
-  bottomwear: { title: 'Bottomwear', description: 'Performance shorts, track pants, tights, and training bottoms.' },
-  topwear: { title: 'Topwear', description: 'Breathable tees, polos, jerseys, and jackets built for movement.' },
+  'new-in': { title: 'New Arrivals', description: 'The newest playR gear, straight from the store.' },
+  'all-products': { title: 'All Products', description: 'Everything playR.' },
+  jersey: { title: 'Jersey', description: 'Official team jerseys — type: Jersey, exactly as on playr.in.' },
+  't-shirt': { title: 'T-Shirt', description: 'Performance training tees and packs.' },
+  polos: { title: 'Polos', description: 'Performance polos — mix any 3 for ₹1799.' },
+  equipments: { title: 'Equipment', description: 'Pickleball, cricket and resistance training gear.' },
+  accessories: { title: 'Accessories', description: 'Caps, headwear, socks and swim accessories.' },
+  sock: { title: 'Socks', description: 'Cushioned ankle socks.' },
+  training: { title: 'Training', description: 'Training tees and everyday session gear.' },
+  gym: { title: 'Fitness Gym & Yoga', description: 'Resistance bands and strength training gear.' },
+  men: { title: 'Men', description: "Men's athletic sportswear, tops, and training gear." },
+  women: { title: 'Women', description: "Women's performance apparel, shorts, and activewear." },
+  csk: { title: 'playR x Chennai Super Kings', description: 'Official CSK merchandise.' },
+  lsg: { title: 'playR x Lucknow Super Giants', description: 'Official LSG merchandise.' },
+  srh: { title: 'playR x Sunrisers Hyderabad', description: 'Official SRH merchandise.' },
+  ipl: { title: 'IPL', description: 'Official IPL team merchandise.' },
+  shopify: { title: 'playR Store Catalog', description: 'The full playR catalog, mapped from Shopify.' },
+  bottomwear: { title: 'Bottomwear', description: 'Track pants, shorts, skin pants and joggers.' },
+  topwear: { title: 'Topwear', description: 'Jerseys, polos, tees, hoodies and jackets.' },
   suit: { title: 'Suit & Tracksuits', description: 'Official playR athletic suits and tracksuits.' },
   innerwear: { title: 'Innerwear', description: 'Comfortable base layers and athletic innerwear.' },
   
@@ -476,17 +485,22 @@ export function formatCollectionTitle(slug: string): string {
 export const filterChips = ['View all', 'Caps', 'Headwear', 'Goggles', 'Swim Caps'];
 
 export function getProduct(handle: string): BluorngProduct | undefined {
-  const product = products.find((p) => p.handle === handle);
-  return product ? applyHandleOverlay(product) : undefined;
+  return products.find((p) => p.handle === handle);
 }
 
+const collectionAliases: Record<string, string> = {
+  jerseys: 'jersey',
+  tees: 't-shirt',
+  'top-wear': 'topwear',
+  'bottom-wear': 'bottomwear',
+  equipment: 'equipments',
+};
+
 export function getCollectionProducts(handle: string): BluorngProduct[] {
-  const source = !handle || handle === 'all-products' || handle === 'collection'
-    ? products
-    : null;
-  if (source) return source.map((p) => applyHandleOverlay(p));
+  const resolved = collectionAliases[handle] || handle;
+  if (!resolved || resolved === 'all-products' || resolved === 'collection') return products;
   
-  const normalized = handle.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const normalized = resolved.toLowerCase().replace(/[^a-z0-9]/g, '');
   
   const matches = products.filter((p) => {
     const pCollections = p.collections.map((c) => c.toLowerCase().replace(/[^a-z0-9]/g, ''));
@@ -501,7 +515,7 @@ export function getCollectionProducts(handle: string): BluorngProduct[] {
     );
   });
 
-  return matches.map((p) => applyHandleOverlay(p));
+  return matches.length > 0 ? matches : products.slice(0, 8);
 }
 
 export function formatPrice(n: number): string {
@@ -513,6 +527,64 @@ export const stories = [
   { label: 'Orcas x MLC', href: '/collections/seattle-orcas', cta: 'Shop Now', image: getProduct('seattle-orcas-match-hat')?.images[0] || '' },
   { label: 'Swim Season', href: '/collections/swimming', cta: 'Shop Now', image: getProduct('goggles-performance-neon-orange')?.images[0] || '' },
   { label: 'Pro Gear', href: '/collections/goggles', cta: 'Explore More', image: getProduct('goggles-professional-blue-green')?.images[0] || '' },
+];
+
+export const lookbookStories = Array.from({ length: 21 }, (_, i) => ({
+  label: `Look ${String(i + 1).padStart(2, '0')}`,
+  href: '/collections/all-products',
+  cta: 'Shop Now',
+  image: `/lookbook/artboard-${i + 1}.jpg`,
+})).concat(
+  [22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 36].map((n) => ({
+    label: `Look ${String(n).padStart(2, '0')}`,
+    href: '/collections/all-products',
+    cta: 'Shop Now',
+    image: `/lookbook/Artboard ${n}.png`,
+  }))
+);
+
+const SHOPIFY_CDN = 'https://cdn.shopify.com/s/files/1/0679/5939/0427/files/';
+
+export const discoverCollections = [
+  {
+    handle: 'jersey',
+    title: 'Official Jerseys',
+    image: SHOPIFY_CDN + 'main__1_755c1c44-1010-434d-9796-8c0b96501998.jpg?v=1774446124',
+  },
+  {
+    handle: 'equipments',
+    title: 'Equipment',
+    image: SHOPIFY_CDN + 'main_f9c71c48-7305-4f1e-8e36-ff32bf4cd0ea.jpg?v=1771049702',
+  },
+  {
+    handle: 'accessories',
+    title: 'Accessories',
+    image: SHOPIFY_CDN + 'Artboard1_db8669c2-f8f1-4854-99a3-3b6342fbe6d7.jpg?v=1782909214',
+  },
+];
+
+export const stores = [
+  {
+    city: 'Mumbai',
+    image: 'https://images.unsplash.com/photo-1555529669-e69e7aa0ba9a?auto=format&fit=crop&w=600&q=80',
+    address: 'Ground Floor, Phoenix Palladium, Senapati Bapat Marg, Lower Parel, Mumbai, Maharashtra 400013',
+    phone: '+91 22 6634 3000',
+    map: 'https://maps.google.com/?q=Phoenix+Palladium+Mumbai',
+  },
+  {
+    city: 'Bengaluru',
+    image: 'https://images.unsplash.com/photo-1567401893930-f158be9cf7b3?auto=format&fit=crop&w=600&q=80',
+    address: '2nd Floor, Orion Mall, Dr Rajkumar Rd, Rajajinagar, Bengaluru, Karnataka 560055',
+    phone: '+91 80 6728 2222',
+    map: 'https://maps.google.com/?q=Orion+Mall+Bengaluru',
+  },
+  {
+    city: 'New Delhi',
+    image: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=600&q=80',
+    address: 'Ground Floor, DLF Promenade, Nelson Mandela Marg, Vasant Kunj, New Delhi, Delhi 110070',
+    phone: '+91 11 4606 8600',
+    map: 'https://maps.google.com/?q=DLF+Promenade+Delhi',
+  },
 ];
 
 export const banners = [

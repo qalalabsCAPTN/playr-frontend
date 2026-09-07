@@ -1,10 +1,11 @@
 import React from 'react';
 import type { Metadata } from 'next';
-import { Chivo, Inter } from 'next/font/google';
+import { Archivo, Chivo, Inter } from 'next/font/google';
 import './globals.css';
 import { Providers } from '@/components/layout/Providers';
 import { StorefrontShell } from '@/components/layout/StorefrontShell';
 
+const archivo = Archivo({ subsets: ['latin'], variable: '--font-archivo', weight: ['400', '500', '600', '700', '800'] });
 const chivo = Chivo({ subsets: ['latin'], variable: '--font-chivo' });
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
@@ -40,7 +41,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className={`${chivo.variable} ${inter.variable} min-h-screen flex flex-col`}>
+      <body className={`${archivo.variable} ${chivo.variable} ${inter.variable} min-h-screen flex flex-col`}>
         <Providers>
           <StorefrontShell>
             {children}

@@ -1,7 +1,8 @@
 "use client"
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from "react"
-import { CartItem, WishlistItem, MockCartService, NECTARAnalytics } from "@playr/nectar-core"
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react"
+import { useSession } from "next-auth/react"
+import { CartItem, WishlistItem, MockCartService, NECTARAnalytics, type Product } from "@playr/nectar-core"
 import {
   CANONICAL_CART_KEY,
   CANONICAL_WISHLIST_KEY,
@@ -31,10 +32,12 @@ interface CommerceContextType {
 const CommerceContext = createContext<CommerceContextType | undefined>(undefined)
 
 export function CommerceProvider({ children }: { children: React.ReactNode }) {
+  const { data: session, status } = useSession()
   const [cartItems, setCartItems] = useState<CartItem[]>([])
   const [wishlistItems, setWishlistItems] = useState<WishlistItem[]>([])
   const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
+  const syncing = useRef(false)
 
   useEffect(() => {
     try {
@@ -63,6 +66,62 @@ export function CommerceProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem(CANONICAL_WISHLIST_KEY, JSON.stringify(wishlistItems))
   }, [cartItems, wishlistItems, mounted])
 
+  // Persist authenticated cart/wishlist to Supabase (guest remains localStorage).
+  useEffect(() => {
+    if (!mounted || status !== 'authenticated' || !session?.user) return
+    if (syncing.current) return
+
+    const run = async () => {
+      syncing.current = true
+      try {
+        await fetch('/api/cart', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            items: cartItems.map((i) => ({
+              productId: i.productId,
+              variantId: i.variantId,
+              sku: (i as CartItem & { sku?: string }).sku,
+              title: i.title,
+              quantity: i.quantity,
+              size: i.size,
+            })),
+          }),
+        })
+
+        // Merge server wishlist once on login
+        const wishRes = await fetch('/api/wishlist')
+        if (wishRes.ok) {
+          const data = await wishRes.json()
+          if (Array.isArray(data.items) && data.items.length) {
+            setWishlistItems((prev) => {
+              const map = new Map(prev.map((p) => [p.productId, p]))
+              for (const item of data.items) {
+                if (!map.has(item.productId)) {
+                  map.set(item.productId, {
+                    productId: item.productId,
+                    title: item.title,
+                    price: item.price,
+                    imageSrc: item.imageSrc,
+                  } as WishlistItem)
+                }
+              }
+              return Array.from(map.values())
+            })
+          }
+        }
+      } catch {
+        /* offline / unconfigured — local cart still works */
+      } finally {
+        syncing.current = false
+      }
+    }
+
+    void run()
+    // Intentionally sync when auth becomes ready or cart length changes significantly
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mounted, status, session?.user?.email, cartItems.length])
+
   const addToCart = useCallback((item: CartItem) => {
     setCartItems(prev => {
       const existing = prev.find(i => i.id === item.id)
@@ -73,7 +132,7 @@ export function CommerceProvider({ children }: { children: React.ReactNode }) {
     })
     setIsCartDrawerOpen(true)
     NECTARAnalytics.trackAddToCart(
-      { id: item.productId, title: item.title, price: item.price, category: 'Apparel' } as any,
+      { id: item.productId, title: item.title, price: item.price, category: 'Apparel' } as Product,
       item.quantity
     )
   }, [])
@@ -100,18 +159,32 @@ export function CommerceProvider({ children }: { children: React.ReactNode }) {
       if (prev.find(i => i.productId === item.productId)) return prev
       return [...prev, item]
     })
-    NECTARAnalytics.trackWishlistEvent('add', { id: item.productId, title: item.title, price: item.price, category: 'Apparel' } as any)
-  }, [])
+    if (status === 'authenticated') {
+      void fetch('/api/wishlist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ productId: item.productId }),
+      })
+    }
+    NECTARAnalytics.trackWishlistEvent('add', { id: item.productId, title: item.title, price: item.price, category: 'Apparel' } as Product)
+  }, [status])
 
   const removeFromWishlist = useCallback((productId: string) => {
     setWishlistItems(prev => {
       const item = prev.find(i => i.productId === productId)
       if (item) {
-        NECTARAnalytics.trackWishlistEvent('remove', { id: item.productId, title: item.title, price: item.price, category: 'Apparel' } as any)
+        NECTARAnalytics.trackWishlistEvent('remove', { id: item.productId, title: item.title, price: item.price, category: 'Apparel' } as Product)
       }
       return prev.filter(i => i.productId !== productId)
     })
-  }, [])
+    if (status === 'authenticated') {
+      void fetch('/api/wishlist', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ productId }),
+      })
+    }
+  }, [status])
 
   const addAllWishlistToCart = useCallback(() => {
     wishlistItems.forEach(item => {
