@@ -13,6 +13,11 @@ export interface BluorngProduct {
   description: string;
   details: string[];
   soldOut?: boolean;
+  /** Inclusive MRP GST % from Uniware when available */
+  gstRate?: number | null;
+  gstTaxTypeCode?: string;
+  hsnCode?: string;
+  sku?: string;
 }
 
 export const products: BluorngProduct[] = [
