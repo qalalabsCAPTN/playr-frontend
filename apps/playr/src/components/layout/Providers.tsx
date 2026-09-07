@@ -12,13 +12,16 @@ import React from "react"
 import { CommerceProvider } from "@/components/commerce/CommerceProvider"
 import { AccountProvider } from "@/components/account/AccountProvider"
 import { NextAuthProvider } from "@/components/auth/NextAuthProvider"
+import { UniwarePriceProvider } from "@/lib/uniware/UniwarePriceProvider"
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <NextAuthProvider>
       <CommerceProvider>
         <AccountProvider>
-          {children}
+          <UniwarePriceProvider>
+            {children}
+          </UniwarePriceProvider>
         </AccountProvider>
       </CommerceProvider>
     </NextAuthProvider>

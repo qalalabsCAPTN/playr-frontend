@@ -1,0 +1,324 @@
+{
+  "syncedAt": "2026-08-30T21:47:16.503Z",
+  "facility": "playR_Delhi",
+  "catalogCount": 6528,
+  "playrCount": 6095,
+  "matched": 24,
+  "unmatched": [
+    {
+      "key": "prod_pro_tee",
+      "title": "Pro Training Tee",
+      "sku": "PR-PRO-TEE-M",
+      "reason": "admin SKU is not in Uniware — left unchanged"
+    },
+    {
+      "key": "prod_csk_jersey",
+      "title": "CSK Match Jersey 2026",
+      "sku": "PR-CSK-JER-L",
+      "reason": "admin SKU is not in Uniware — left unchanged"
+    },
+    {
+      "key": "prod_shorts",
+      "title": "Aero Performance Shorts",
+      "sku": "PR-SHORTS-L",
+      "reason": "admin SKU is not in Uniware — left unchanged"
+    },
+    {
+      "key": "prod_rr_jersey",
+      "title": "RR Match Jersey 2026",
+      "sku": "PR-RR-JER-M",
+      "reason": "admin SKU is not in Uniware — left unchanged"
+    },
+    {
+      "key": "prod_mi_jersey",
+      "title": "MI Match Jersey 2026",
+      "sku": "PR-MI-JER-L",
+      "reason": "admin SKU is not in Uniware — left unchanged"
+    },
+    {
+      "key": "prod_premium_polo",
+      "title": "Basico Performance Polo",
+      "sku": "PR-PMPOLO-M",
+      "reason": "admin SKU is not in Uniware — left unchanged"
+    },
+    {
+      "key": "prod_pickleball_paddle",
+      "title": "Pro Spike Pickleball Paddle",
+      "sku": "PR-PADDLE-PB",
+      "reason": "admin SKU is not in Uniware — left unchanged"
+    },
+    {
+      "key": "prod_cricket_kitbag",
+      "title": "playR Champ Cricket Kitbag",
+      "sku": "PR-KITBAG-CR",
+      "reason": "admin SKU is not in Uniware — left unchanged"
+    }
+  ],
+  "byHandle": {
+    "playr-mesh-cap-red": {
+      "sku": "PRC23-138-9",
+      "name": "playR Mesh Cap",
+      "brand": "playR",
+      "price": 399,
+      "mrp": 399,
+      "gstRate": 5,
+      "gstTaxTypeCode": "5",
+      "hsnCode": "65050010",
+      "matchedBy": "sku-map"
+    },
+    "playr-mesh-cap-maroon": {
+      "sku": "PRC23-138-8",
+      "name": "playR Mesh Cap",
+      "brand": "playR",
+      "price": 399,
+      "mrp": 399,
+      "gstRate": 5,
+      "gstTaxTypeCode": "5",
+      "hsnCode": "65050010",
+      "matchedBy": "sku-map"
+    },
+    "playr-mesh-cap-india-blue": {
+      "sku": "PRC23-138-7",
+      "name": "playR Mesh Cap",
+      "brand": "playR",
+      "price": 399,
+      "mrp": 399,
+      "gstRate": 5,
+      "gstTaxTypeCode": "5",
+      "hsnCode": "65050010",
+      "matchedBy": "sku-map"
+    },
+    "playr-mesh-cap-dark-grey": {
+      "sku": "PRC23-138-6",
+      "name": "playR Mesh Cap",
+      "brand": "playR",
+      "price": 399,
+      "mrp": 399,
+      "gstRate": 5,
+      "gstTaxTypeCode": "5",
+      "hsnCode": "65050010",
+      "matchedBy": "sku-map"
+    },
+    "playr-mesh-cap-bottle-green": {
+      "sku": "PRC23-138-5",
+      "name": "playR Mesh Cap",
+      "brand": "playR",
+      "price": 399,
+      "mrp": 399,
+      "gstRate": 5,
+      "gstTaxTypeCode": "5",
+      "hsnCode": "65050010",
+      "matchedBy": "sku-map"
+    },
+    "seattle-orcas-match-hat": {
+      "sku": "PRSO26-HAT",
+      "name": "SEATTLE ORCAS MATCH HAT",
+      "brand": "playR x Seattle Orcas",
+      "price": 999,
+      "mrp": 999,
+      "gstRate": null,
+      "gstTaxTypeCode": "",
+      "hsnCode": "65050090",
+      "matchedBy": "sku-map"
+    },
+    "seattle-orcas-bucket-hat": {
+      "sku": "PRSO-BUCKET-HAT",
+      "name": "SEATTLE ORCAS COTTON POLY BUCKET HAT",
+      "brand": "playR x Seattle Orcas",
+      "price": 899,
+      "mrp": 899,
+      "gstRate": null,
+      "gstTaxTypeCode": "",
+      "hsnCode": "65050090",
+      "matchedBy": "sku-map"
+    },
+    "seattle-orcas-match-cap": {
+      "sku": "PRSO26-MATCH-CAP",
+      "name": "SEATTLE ORCAS  MATCH CAP",
+      "brand": "playR x Seattle Orcas",
+      "price": 999,
+      "mrp": 999,
+      "gstRate": null,
+      "gstTaxTypeCode": "",
+      "hsnCode": "65050090",
+      "matchedBy": "sku-map"
+    },
+    "goggles-performance-neon-orange": {
+      "sku": "PRE-SGPA4-12",
+      "name": "Adult Swimming Silicone PolyCarbonate Electroplated Goggles Performance UV Protection Anti Fog",
+      "brand": "playR",
+      "price": 1199,
+      "mrp": 1199,
+      "gstRate": 18,
+      "gstTaxTypeCode": "18",
+      "hsnCode": "90049090",
+      "matchedBy": "sku-map"
+    },
+    "goggles-professional-blue-green": {
+      "sku": "PRE-SGMPRA6-16",
+      "name": "Adult Swimming Silicone PolyCarbonate Electroplated Goggles Professional UV Protection Anti Fog",
+      "brand": "playR",
+      "price": 1399,
+      "mrp": 1399,
+      "gstRate": 18,
+      "gstTaxTypeCode": "18",
+      "hsnCode": "90049090",
+      "matchedBy": "sku-map"
+    },
+    "goggles-mask-performance-black": {
+      "sku": "PRE-SGMPRA5-14",
+      "name": "Adult Swimming Silicone PolyCarbonate Electroplated Goggles Mask Performance UV Protection Anti Fog",
+      "brand": "playR",
+      "price": 1499,
+      "mrp": 1499,
+      "gstRate": 18,
+      "gstTaxTypeCode": "18",
+      "hsnCode": "90049090",
+      "matchedBy": "sku-map"
+    },
+    "kids-goggles-mask-blue-grey": {
+      "sku": "PRE-SGMEK2-06",
+      "name": "Kids Swimming Silicone PolyCarbonate Goggles Mask Essentials UV Protection Anti Fog",
+      "brand": "playR",
+      "price": 899,
+      "mrp": 899,
+      "gstRate": 18,
+      "gstTaxTypeCode": "18",
+      "hsnCode": "90049090",
+      "matchedBy": "sku-map"
+    },
+    "kids-goggles-mask-green-blue": {
+      "sku": "PRE-SGMEK2-05",
+      "name": "Kids Swimming Silicone PolyCarbonate Goggles Mask Essentials UV Protection Anti Fog",
+      "brand": "playR",
+      "price": 899,
+      "mrp": 899,
+      "gstRate": 18,
+      "gstTaxTypeCode": "18",
+      "hsnCode": "90049090",
+      "matchedBy": "sku-map"
+    },
+    "kids-goggles-essentials-lt-grey": {
+      "sku": "PRE-SGEK1-03",
+      "name": "Kids Swimming Silicone Polycarbonate Goggles Essentials UV Protection Anti Fog - Lt. Grey",
+      "brand": "playR",
+      "price": 799,
+      "mrp": 799,
+      "gstRate": 18,
+      "gstTaxTypeCode": "18",
+      "hsnCode": "90049090",
+      "matchedBy": "sku-map"
+    },
+    "kids-goggles-essentials-green-blue": {
+      "sku": "PRE-SGEK1-02",
+      "name": "Kids Swimming Silicone Polycarbonate Goggles Essentials UV Protection Anti Fog - Green Blue",
+      "brand": "playR",
+      "price": 799,
+      "mrp": 799,
+      "gstRate": 18,
+      "gstTaxTypeCode": "18",
+      "hsnCode": "90049090",
+      "matchedBy": "sku-map"
+    },
+    "goggles-essentials-pink-blue": {
+      "sku": "PRE-SGEA3-10",
+      "name": "Adult Swimming Silicone PolyCarbonate Goggles Essentials UV Protection Anti Fog",
+      "brand": "playR",
+      "price": 799,
+      "mrp": 799,
+      "gstRate": 18,
+      "gstTaxTypeCode": "18",
+      "hsnCode": "90049090",
+      "matchedBy": "sku-map"
+    },
+    "goggles-essentials-light-blue": {
+      "sku": "PRE-SGEA3-09",
+      "name": "Adult Swimming Silicone PolyCarbonate Goggles Essentials UV Protection Anti Fog",
+      "brand": "playR",
+      "price": 799,
+      "mrp": 799,
+      "gstRate": 18,
+      "gstTaxTypeCode": "18",
+      "hsnCode": "90049090",
+      "matchedBy": "sku-map"
+    },
+    "goggles-essentials-silver-grey": {
+      "sku": "PRE-SGEA3-08",
+      "name": "Adult Swimming Silicone PolyCarbonate Goggles Essentials UV Protection Anti Fog",
+      "brand": "playR",
+      "price": 799,
+      "mrp": 799,
+      "gstRate": 18,
+      "gstTaxTypeCode": "18",
+      "hsnCode": "90049090",
+      "matchedBy": "sku-map"
+    },
+    "swim-cap-professional-orange-silver": {
+      "sku": "PRE-SCPRA5-12",
+      "name": "Adult Swimming Silicone Cap Professional",
+      "brand": "playR",
+      "price": 699,
+      "mrp": 699,
+      "gstRate": null,
+      "gstTaxTypeCode": "",
+      "hsnCode": "39264039",
+      "matchedBy": "sku-map"
+    },
+    "swim-cap-performance-pink": {
+      "sku": "PRE-SCPA3-08",
+      "name": "Adult Swimming Silicone ap Performance",
+      "brand": "playR",
+      "price": 449,
+      "mrp": 449,
+      "gstRate": null,
+      "gstTaxTypeCode": "",
+      "hsnCode": "39264039",
+      "matchedBy": "sku-map"
+    },
+    "swim-cap-performance-blue": {
+      "sku": "PRE-SCPA3-07",
+      "name": "Adult Swimming Silicone ap Performance",
+      "brand": "playR",
+      "price": 449,
+      "mrp": 449,
+      "gstRate": null,
+      "gstTaxTypeCode": "",
+      "hsnCode": "39264039",
+      "matchedBy": "sku-map"
+    },
+    "swim-cap-performance-silver": {
+      "sku": "PRE-SCPA3-06",
+      "name": "Adult Swimming Silicone ap Performance",
+      "brand": "playR",
+      "price": 449,
+      "mrp": 449,
+      "gstRate": null,
+      "gstTaxTypeCode": "",
+      "hsnCode": "39264039",
+      "matchedBy": "sku-map"
+    },
+    "kids-swim-cap-fish-pink": {
+      "sku": "PRE-SCK2-04",
+      "name": "Kids Swimming Silicone Cap Fish Essentials",
+      "brand": "playR",
+      "price": 599,
+      "mrp": 599,
+      "gstRate": null,
+      "gstTaxTypeCode": "",
+      "hsnCode": "39264039",
+      "matchedBy": "sku-map"
+    },
+    "kids-swim-cap-wave-pink": {
+      "sku": "PRE-SCK1-02",
+      "name": "Kids Swimming Silicone Cap Wave Essentials",
+      "brand": "playR",
+      "price": 499,
+      "mrp": 499,
+      "gstRate": null,
+      "gstTaxTypeCode": "",
+      "hsnCode": "39264039",
+      "matchedBy": "sku-map"
+    }
+  },
+  "byProductId": {}
+}

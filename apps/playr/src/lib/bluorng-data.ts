@@ -1,3 +1,5 @@
+import { applyHandleOverlay } from '@/lib/uniware/overlay';
+
 // playR catalog — pulled from the playR Shopify store (full image galleries)
 const CDN = 'https://cdn.shopify.com/s/files/1/0679/5939/0427/files';
 const img = (f: string) => `${CDN}/${f}`;
@@ -13,6 +15,10 @@ export interface BluorngProduct {
   description: string;
   details: string[];
   soldOut?: boolean;
+  sku?: string;
+  gstRate?: number | null;
+  gstTaxTypeCode?: string;
+  hsnCode?: string;
 }
 
 export const products: BluorngProduct[] = [
@@ -470,11 +476,15 @@ export function formatCollectionTitle(slug: string): string {
 export const filterChips = ['View all', 'Caps', 'Headwear', 'Goggles', 'Swim Caps'];
 
 export function getProduct(handle: string): BluorngProduct | undefined {
-  return products.find((p) => p.handle === handle);
+  const product = products.find((p) => p.handle === handle);
+  return product ? applyHandleOverlay(product) : undefined;
 }
 
 export function getCollectionProducts(handle: string): BluorngProduct[] {
-  if (!handle || handle === 'all-products' || handle === 'collection') return products;
+  const source = !handle || handle === 'all-products' || handle === 'collection'
+    ? products
+    : null;
+  if (source) return source.map((p) => applyHandleOverlay(p));
   
   const normalized = handle.toLowerCase().replace(/[^a-z0-9]/g, '');
   
@@ -491,7 +501,7 @@ export function getCollectionProducts(handle: string): BluorngProduct[] {
     );
   });
 
-  return matches;
+  return matches.map((p) => applyHandleOverlay(p));
 }
 
 export function formatPrice(n: number): string {

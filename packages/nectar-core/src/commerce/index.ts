@@ -27,6 +27,10 @@ export interface Product {
   specifications: string[]
   materialAndCare: { material: string; care: string }
   loyaltyPoints: number
+  gstRate?: number | null
+  gstTaxTypeCode?: string
+  hsnCode?: string
+  uniwareSku?: string
 }
 
 import { fetchShopifyProduct, fetchShopifyCollection, searchShopifyProducts } from "../adapters/shopify"

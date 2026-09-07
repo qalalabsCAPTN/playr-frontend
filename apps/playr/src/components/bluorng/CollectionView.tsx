@@ -7,6 +7,7 @@ import ProductCard from './ProductCard';
 import Reveal from './Reveal';
 import ProductFilterPanel from './ProductFilterPanel';
 import { collections, getCollectionProducts, formatCollectionTitle } from '@/lib/bluorng-data';
+import { useUniwarePrices } from '@/lib/uniware/UniwarePriceProvider';
 import {
   EMPTY_FILTERS,
   ProductFilterState,
@@ -24,9 +25,10 @@ interface CollectionViewProps {
 }
 
 export default function CollectionView({ handle }: CollectionViewProps) {
+  const { applyProduct } = useUniwarePrices();
   const collectionTitle = formatCollectionTitle(handle);
   const col = collections[handle] || { title: collectionTitle, description: `Explore playR ${collectionTitle} products` };
-  const all = useMemo(() => getCollectionProducts(handle), [handle]);
+  const all = useMemo(() => getCollectionProducts(handle).map(applyProduct), [handle, applyProduct]);
   const facets = useMemo(() => getFilterFacets(all), [all]);
 
   const router = useRouter();

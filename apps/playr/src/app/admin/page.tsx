@@ -342,6 +342,8 @@ export default function AdminDashboardPage() {
   const [newBlogExcerpt, setNewBlogExcerpt] = useState('')
   const [newBlogContent, setNewBlogContent] = useState('')
   const [ticketReply, setTicketReply] = useState('')
+  const [uniwareSyncing, setUniwareSyncing] = useState(false)
+  const [uniwareSyncNote, setUniwareSyncNote] = useState('')
 
   // Load Admin Data
   const loadAdminData = async () => {
@@ -1367,6 +1369,34 @@ export default function AdminDashboardPage() {
             <div>
               <h2 className="text-4xl font-black uppercase tracking-tight">Product Catalog & Inventory</h2>
               <p className="text-zinc-500 text-sm mt-1">Manage price variables, catalog descriptions, and restock counts.</p>
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  disabled={uniwareSyncing}
+                  onClick={async () => {
+                    setUniwareSyncing(true);
+                    setUniwareSyncNote('');
+                    try {
+                      const res = await fetch('/api/admin/uniware/sync', { method: 'POST' });
+                      const data = await res.json();
+                      if (!res.ok || !data.ok) {
+                        setUniwareSyncNote(data.error || 'Uniware sync failed');
+                      } else {
+                        setUniwareSyncNote(`Synced ${data.matched} prices from Uniware. ${data.unmatched?.length || 0} unmatched.`);
+                        loadAdminData();
+                      }
+                    } catch (err) {
+                      setUniwareSyncNote(err instanceof Error ? err.message : 'Uniware sync failed');
+                    } finally {
+                      setUniwareSyncing(false);
+                    }
+                  }}
+                  className="bg-white text-black text-xs font-bold uppercase tracking-wider px-4 py-2.5 rounded-lg hover:bg-zinc-200 transition-colors disabled:opacity-50"
+                >
+                  {uniwareSyncing ? 'Syncing Uniware…' : 'Sync prices from Uniware'}
+                </button>
+                {uniwareSyncNote && <p className="text-zinc-400 text-xs">{uniwareSyncNote}</p>}
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -1381,11 +1411,15 @@ export default function AdminDashboardPage() {
                         </span>
                       )}
                     </h4>
-                    <p className="text-zinc-500 text-xs mt-1">SKU: {p.variants[0]?.sku || 'N/A'}</p>
+                    <p className="text-zinc-500 text-xs mt-1">SKU: {p.uniwareSku || p.variants[0]?.sku || 'N/A'}</p>
                     <div className="flex gap-4 mt-4">
                       <div className="bg-zinc-950 border border-zinc-800 px-3 py-2 rounded-lg flex-1">
                         <span className="block text-[9px] font-bold text-zinc-500 uppercase tracking-widest">Price</span>
                         <strong className="text-sm font-black">₹{p.price}</strong>
+                      </div>
+                      <div className="bg-zinc-950 border border-zinc-800 px-3 py-2 rounded-lg flex-1">
+                        <span className="block text-[9px] font-bold text-zinc-500 uppercase tracking-widest">GST / HSN</span>
+                        <strong className="text-sm font-black">{p.gstRate != null ? `${p.gstRate}%` : '—'}{p.hsnCode ? ` · ${p.hsnCode}` : ''}</strong>
                       </div>
                       <div className="bg-zinc-950 border border-zinc-800 px-3 py-2 rounded-lg flex-1">
                         <span className="block text-[9px] font-bold text-zinc-500 uppercase tracking-widest">Inventory</span>

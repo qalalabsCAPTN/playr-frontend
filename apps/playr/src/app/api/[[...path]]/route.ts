@@ -236,6 +236,23 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
       return NextResponse.json(data);
     }
 
+    // GET /api/catalog/uniware-overlay
+    if (path[0] === 'catalog' && path[1] === 'uniware-overlay') {
+      const { getStaticUniwareOverlay } = await import('@/lib/uniware/overlay');
+      const fs = await import('node:fs');
+      const pathMod = await import('node:path');
+      const candidates = [
+        pathMod.join(process.cwd(), 'src/lib/uniware/price-overlay.json'),
+        pathMod.join(process.cwd(), 'apps/playr/src/lib/uniware/price-overlay.json'),
+      ];
+      for (const file of candidates) {
+        if (fs.existsSync(file)) {
+          return NextResponse.json(JSON.parse(fs.readFileSync(file, 'utf8')));
+        }
+      }
+      return NextResponse.json(getStaticUniwareOverlay());
+    }
+
     // 11. GET /api/products
     if (path[0] === 'products' && !path[1]) {
       const products = await getDbProducts();
@@ -887,6 +904,20 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ pat
         console.error("Upload handler failed:", e);
         return NextResponse.json({ error: e.message || "Upload failed" }, { status: 500 });
       }
+    }
+
+    // POST /api/admin/uniware/sync
+    if (path[0] === 'admin' && path[1] === 'uniware' && path[2] === 'sync') {
+      const session = await getServerSession(authOptions);
+      if (!session?.user) {
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      }
+      const { syncUniwarePrices } = await import('@/lib/uniware/sync');
+      const result = await syncUniwarePrices();
+      if (result.ok) {
+        await addDbAuditLog('admin', 'uniware_sync', `Synced ${result.matched} Uniware prices / GST rows.`);
+      }
+      return NextResponse.json(result, { status: result.ok ? 200 : 503 });
     }
 
     // POST /api/personalizations

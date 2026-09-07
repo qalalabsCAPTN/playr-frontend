@@ -7,6 +7,7 @@ import ProductSection from './ProductSection';
 import RecentlyVisited, { pushRecentlyVisited } from './RecentlyVisited';
 import { products, formatPrice, BluorngProduct } from '@/lib/bluorng-data';
 import { SIZE_SETS, UNAVAILABLE_SIZES } from '@/lib/product-filters';
+import { useUniwarePrices } from '@/lib/uniware/UniwarePriceProvider';
 
 const TINTS: Array<[string, string]> = [
   ['maroon', '#efe0e0'], ['red', '#f3e2df'], ['pink', '#f6e3ea'], ['orange', '#f5e8dc'],
@@ -32,8 +33,10 @@ interface ProductViewProps {
   product: BluorngProduct;
 }
 
-export default function ProductView({ product }: ProductViewProps) {
+export default function ProductView({ product: incoming }: ProductViewProps) {
   const cart = useCart();
+  const { applyProduct } = useUniwarePrices();
+  const product = applyProduct(incoming);
   const sizes = SIZE_SETS[product.type] || ['One Size'];
   const unavailable = UNAVAILABLE_SIZES[product.type] || [];
   const firstAvailable = sizes.find((s) => !unavailable.includes(s)) || 'One Size';
@@ -48,7 +51,7 @@ export default function ProductView({ product }: ProductViewProps) {
     pushRecentlyVisited(product.handle);
   }, [product.handle]);
 
-  const related = products.filter((p) => p.type === product.type && p.handle !== product.handle).slice(0, 8);
+  const related = products.filter((p) => p.type === product.type && p.handle !== product.handle).slice(0, 8).map(applyProduct);
   const onSale = product.compareAt && product.compareAt > product.price;
 
   const router = useRouter();
@@ -111,6 +114,14 @@ export default function ProductView({ product }: ProductViewProps) {
                 <span className="pdp__price-now">{formatPrice(product.price)}</span>
                 {onSale && product.compareAt && <s>{formatPrice(product.compareAt)}</s>}
               </div>
+              {product.gstRate != null && (
+                <span className="pdp__stock is-in">
+                  Incl. GST {product.gstRate}%{product.hsnCode ? ` · HSN ${product.hsnCode}` : ''}
+                </span>
+              )}
+              {product.gstRate == null && product.hsnCode && (
+                <span className="pdp__stock is-in">HSN {product.hsnCode}</span>
+              )}
               <span className={`pdp__stock ${product.soldOut ? 'is-out' : 'is-in'}`}>
                 {product.soldOut ? 'Sold out' : 'In stock'}
               </span>
