@@ -10,59 +10,111 @@ interface SubCategory {
 
 const CATEGORY_DATA: SubCategory[] = [
   {
-    title: 'Apparels',
-    items: ['Bottomwear', 'Suit', 'Topwear', 'Innerwear'],
+    title: 'Apparel',
+    items: [
+      'Topwear',
+      'T-Shirt Tee',
+      'T-Shirt Polo',
+      'Jersey',
+      'Hoodie',
+      'Jacket',
+      'Singlet',
+      'Bottomwear',
+      'Jogger',
+      'Shorts',
+      'Pants',
+      'Suit',
+      'Track Set',
+      'Innerwear',
+      'Skin Pants',
+      'Skin Shorts',
+      'Skin Singlet',
+      'Skin Tee',
+    ],
   },
   {
     title: 'Equipment',
     items: [
-      'Paddle',
-      'Band',
-      'Bag',
-      'Ball',
       'Bat',
+      'English Willow',
+      'Kashmir Willow',
+      'Popular Willow',
+      'Ball',
+      'Leather Ball',
+      'Tennis Ball',
+      'Paddle Raquet',
+      'Carbon Fiber',
+      'Glass Fiber',
       'Gloves',
       'Guard',
+      'Kitbag',
+      'Resistance Band',
       'Yoga Mat',
-      'Swimming Goggles',
-      'Swimming caps',
-      'Swimming Accessories',
+      'Goggles',
+      'Combo Sets',
     ],
   },
   {
     title: 'Accessories',
-    items: ['Bag', 'Cushion', 'Drinkware', 'Headwear', 'Socks'],
+    items: [
+      'Bags',
+      'Sling',
+      'Backpack',
+      'Gym Bag',
+      'Trolley',
+      'Headwear',
+      'Cap',
+      'Hat',
+      'Drinkware',
+      'Mug',
+      'Sipper',
+      'Shaker',
+      'Socks',
+      'Crew Socks',
+      'Ankle Socks',
+      'Back Cushion',
+      'Bath Set Towel',
+    ],
+  },
+  {
+    title: 'Gender & Age',
+    items: [
+      'Men',
+      'Women',
+      'Unisex',
+      'Boys',
+      'Girls',
+      'Adult',
+      'Kids',
+      'Ageless',
+    ],
   },
 ];
 
 const SPORTS_DATA = [
-  'Cricket',
+  'Gym Fitness Yoga',
   'Running & Training',
+  'Cricket',
   'Cycling',
   'Lifestyle After Sports',
   'Kabaddi',
-  'Home & Office',
   'Football',
   'Pickleball',
   'Swimming',
-  'Badminton',
-  'Tennis',
-  'Volleyball',
-  'Baseball',
-  'Squash',
-  'Fitness Gym & Yoga',
   'Outdoor & Adventure',
   'Golf',
+  'Home & Office',
   'Basketball',
 ];
 
 const BRAND_DATA = [
   'playR',
+  'playR STREET',
   'playR x Chennai Super Kings',
-  'playR x Sunrisers Hyderabad',
-  'playR x UP Yoddhas',
   'playR x Lucknow Super Giants',
-  'playR X Seattle Orcas',
+  'playR x Seattle Orcas',
+  'playR x Sunrisers Hyderabad',
+  'playR x UP Yoddha',
 ];
 
 const CLUB_DATA = [
@@ -91,7 +143,7 @@ function ChevronUp() {
 
 export default function DropdownNav() {
   const [activeMenu, setActiveMenu] = useState<'CATEGORY' | 'SPORTS' | 'BRAND' | 'CLUB' | null>(null);
-  const [activeCategorySub, setActiveCategorySub] = useState<string>('Apparels');
+  const [activeCategorySub, setActiveCategorySub] = useState<string>('Apparel');
 
   const slugify = (str: string) =>
     str.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');

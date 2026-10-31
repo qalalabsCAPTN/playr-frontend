@@ -10,32 +10,152 @@ const MEGA_MENU_DATA = [
   {
     title: 'Category',
     columns: [
-      { heading: 'Apparel', links: [{ name: 'T-Shirts & Polos', href: '/collections/tshirts' }, { name: 'Shorts & Pants', href: '/collections/bottoms' }, { name: 'Jackets', href: '/collections/jackets' }] },
-      { heading: 'Footwear', links: [{ name: 'Performance Trainers', href: '/collections/trainers' }, { name: 'Lifestyle Sneakers', href: '/collections/sneakers' }] },
-      { heading: 'Accessories', links: [{ name: 'Caps & Hats', href: '/collections/headwear' }, { name: 'Bags & Backpacks', href: '/collections/bags' }] }
-    ]
+      {
+        heading: 'Apparel',
+        links: [
+          { name: 'Topwear (Tees, Polos, Jerseys)', href: '/collections/topwear' },
+          { name: 'Bottomwear (Shorts, Joggers)', href: '/collections/bottomwear' },
+          { name: 'Suits & Track Sets', href: '/collections/suit' },
+          { name: 'Innerwear & Skin Layers', href: '/collections/innerwear' },
+        ],
+      },
+      {
+        heading: 'Equipment',
+        links: [
+          { name: 'Bats (English & Kashmir)', href: '/collections/bat' },
+          { name: 'Balls (Leather & Tennis)', href: '/collections/ball' },
+          { name: 'Paddle Raquets', href: '/collections/paddle-raquet' },
+          { name: 'Guards, Gloves & Kitbags', href: '/collections/guard' },
+        ],
+      },
+      {
+        heading: 'Accessories',
+        links: [
+          { name: 'Caps & Hats', href: '/collections/headwear' },
+          { name: 'Bags (Backpacks, Slings, Gym)', href: '/collections/bag' },
+          { name: 'Drinkware (Sippers, Shakers)', href: '/collections/drinkware' },
+          { name: 'Socks & Towels', href: '/collections/socks' },
+        ],
+      },
+      {
+        heading: 'Gender & Age',
+        links: [
+          { name: 'Men', href: '/collections/men' },
+          { name: 'Women', href: '/collections/women' },
+          { name: 'Unisex', href: '/collections/unisex' },
+          { name: 'Kids & Ageless', href: '/collections/kids' },
+        ],
+      },
+    ],
   },
   {
     title: 'Sports',
     columns: [
-      { heading: 'Cricket', links: [{ name: 'Training Gear', href: '/collections/cricket-training' }, { name: 'Match Whites', href: '/collections/cricket-match' }] },
-      { heading: 'Football', links: [{ name: 'Boots', href: '/collections/football-boots' }, { name: 'Kits', href: '/collections/football-kits' }] },
-      { heading: 'Training', links: [{ name: 'Gym Wear', href: '/collections/gym' }, { name: 'Running', href: '/collections/running' }] }
-    ]
+      {
+        heading: 'Popular',
+        links: [
+          { name: 'Cricket', href: '/collections/cricket' },
+          { name: 'Running & Training', href: '/collections/running-training' },
+          { name: 'Gym Fitness Yoga', href: '/collections/gym-fitness-yoga' },
+          { name: 'Cycling', href: '/collections/cycling' },
+        ],
+      },
+      {
+        heading: 'Performance & Outdoor',
+        links: [
+          { name: 'Pickleball', href: '/collections/pickleball' },
+          { name: 'Swimming', href: '/collections/swimming' },
+          { name: 'Outdoor & Adventure', href: '/collections/outdoor-adventure' },
+          { name: 'Lifestyle After Sports', href: '/collections/lifestyle-after-sports' },
+        ],
+      },
+      {
+        heading: 'Court, Field & Daily',
+        links: [
+          { name: 'Football', href: '/collections/football' },
+          { name: 'Basketball', href: '/collections/basketball' },
+          { name: 'Golf', href: '/collections/golf' },
+          { name: 'Kabaddi', href: '/collections/kabaddi' },
+          { name: 'Home & Office', href: '/collections/home-office' },
+        ],
+      },
+      {
+        heading: 'All Gear',
+        links: [
+          { name: 'All Products', href: '/collections/all-products' },
+          { name: 'Latest Drops', href: '/collections/new-in' },
+        ],
+      },
+    ],
   },
   {
     title: 'Brand',
     columns: [
-      { heading: 'playR Lines', links: [{ name: 'Limitless Performance', href: '/collections/limitless' }, { name: 'Everyday Lifestyle', href: '/collections/lifestyle' }] },
-      { heading: 'Editions', links: [{ name: 'Pro Issue', href: '/collections/pro-issue' }, { name: 'Basics', href: '/collections/basics' }] }
-    ]
+      {
+        heading: 'playR Lines',
+        links: [
+          { name: 'playR', href: '/collections/playr' },
+          { name: 'playR STREET', href: '/collections/playr-street' },
+        ],
+      },
+      {
+        heading: 'IPL Collaborations',
+        links: [
+          { name: 'playR x CSK', href: '/collections/chennai-super-kings' },
+          { name: 'playR x LSG', href: '/collections/lucknow-super-giants' },
+          { name: 'playR x SRH', href: '/collections/sunrisers-hyderabad' },
+        ],
+      },
+      {
+        heading: 'Leagues',
+        links: [
+          { name: 'playR x Seattle Orcas', href: '/collections/seattle-orcas' },
+          { name: 'playR x UP Yoddha', href: '/collections/up-yoddha' },
+        ],
+      },
+      {
+        heading: 'Explore',
+        links: [
+          { name: 'About playR', href: '/about' },
+          { name: 'B2B Partnerships', href: '/b2b' },
+        ],
+      },
+    ],
   },
   {
     title: 'Club',
     columns: [
-      { heading: 'Official Merchandise', links: [{ name: 'Chennai Super Kings', href: '/collections/csk' }, { name: 'Mumbai Indians', href: '/collections/mi' }, { name: 'Seattle Orcas', href: '/collections/seattle-orcas' }, { name: 'UP Yoddhas', href: '/collections/up-yoddhas' }] }
-    ]
-  }
+      {
+        heading: 'IPL Teams',
+        links: [
+          { name: 'Chennai Super Kings', href: '/collections/chennai-super-kings' },
+          { name: 'Lucknow Super Giants', href: '/collections/lucknow-super-giants' },
+          { name: 'Sunrisers Hyderabad', href: '/collections/sunrisers-hyderabad' },
+        ],
+      },
+      {
+        heading: 'Franchises',
+        links: [
+          { name: 'UP Yoddhas', href: '/collections/up-yoddha' },
+          { name: 'Seattle Orcas', href: '/collections/seattle-orcas' },
+        ],
+      },
+      {
+        heading: 'Player Club',
+        links: [
+          { name: 'Overview & Rewards', href: '/earn-points' },
+          { name: 'Special Offers', href: '/offer' },
+        ],
+      },
+      {
+        heading: 'Enterprise',
+        links: [
+          { name: 'B2B Desk', href: '/b2b' },
+          { name: 'Bulk Merchandise', href: '/b2b' },
+        ],
+      },
+    ],
+  },
 ];
 
 export function MegaMenu({ scrolled }: { scrolled: boolean }) {
@@ -71,7 +191,7 @@ export function MegaMenu({ scrolled }: { scrolled: boolean }) {
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10, transition: { duration: 0.1 } }}
-            className="absolute top-[100%] left-0 w-[600px] bg-white shadow-2xl rounded-b-xl border border-t-0 p-8 z-50 grid grid-cols-3 gap-8"
+            className="absolute top-[100%] left-0 w-[860px] bg-white shadow-2xl rounded-b-xl border border-t-0 p-8 z-50 grid grid-cols-4 gap-6"
           >
             {MEGA_MENU_DATA.find(m => m.title === activeMenu)?.columns.map(col => (
               <div key={col.heading}>
