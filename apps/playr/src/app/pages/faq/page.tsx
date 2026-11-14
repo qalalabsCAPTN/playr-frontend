@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { useRemotePlayrField } from '@/components/content/useRemotePlayrField';
 
 const faqs = [
   {
@@ -84,11 +85,12 @@ function FaqItem({ q, a }: { q: string; a: string }) {
 }
 
 export default function FaqPage() {
+  const heading = useRemotePlayrField('faq.hero.heading');
   return (
     <main className="page" style={{ paddingBottom: 48 }}>
       <section className="page-hero" style={{ padding: 32 }}>
         <span className="page-hero__kicker">Support</span>
-        <h1>FAQ &amp; Help</h1>
+        <h1>{heading}</h1>
         <p>
           Answers to common questions.{' '}
           <Link href="/account/support">Contact support</Link> if you need more help.

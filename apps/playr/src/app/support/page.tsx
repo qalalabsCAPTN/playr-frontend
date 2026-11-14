@@ -2,9 +2,12 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { useRemotePlayrField } from '@/components/content/useRemotePlayrField';
 import { Headphones, Phone, Mail, MessageSquare, Truck, RotateCcw, HelpCircle, Send, CheckCircle2 } from 'lucide-react';
 
 export default function SupportHubPage() {
+  const kicker = useRemotePlayrField('support.hero.kicker');
+  const heading = useRemotePlayrField('support.hero.heading');
   const [submitted, setSubmitted] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
@@ -23,10 +26,10 @@ export default function SupportHubPage() {
       {/* Header */}
       <div className="mb-12 text-center">
         <span className="text-[var(--accent)] font-bold text-xs uppercase tracking-[0.3em] mb-2 block">
-          Customer Care &amp; Assistance
+          {kicker}
         </span>
         <h1 className="font-black text-4xl sm:text-5xl uppercase tracking-tighter text-[var(--fg)] mb-4">
-          playR Help Center
+          {heading}
         </h1>
         <p className="text-[var(--muted)] text-sm sm:text-base max-w-xl mx-auto">
           Need help with your order, product sizing, or jersey personalization? Our dedicated customer care team is here to assist.

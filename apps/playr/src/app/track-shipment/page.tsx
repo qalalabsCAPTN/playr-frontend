@@ -4,9 +4,12 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Truck, MapPin, Headphones, ArrowRight, ShieldCheck, Clock } from 'lucide-react';
+import { useRemotePlayrField } from '@/components/content/useRemotePlayrField';
 
 export default function TrackShipmentPage() {
   const router = useRouter();
+  const kicker = useRemotePlayrField('track.hero.kicker');
+  const heading = useRemotePlayrField('track.hero.heading');
   const [orderId, setOrderId] = useState('');
   const [contact, setContact] = useState('');
   const [trackingResult, setTrackingResult] = useState<null | {
@@ -45,10 +48,10 @@ export default function TrackShipmentPage() {
       {/* Header */}
       <div className="mb-10 text-center">
         <span className="text-[var(--accent)] font-bold text-xs uppercase tracking-[0.3em] mb-2 block">
-          Logistics Telemetry
+          {kicker}
         </span>
         <h1 className="font-black text-4xl sm:text-5xl uppercase tracking-tighter text-[var(--fg)] mb-4">
-          Track Your Shipment
+          {heading}
         </h1>
         <p className="text-[var(--muted)] text-sm sm:text-base max-w-xl mx-auto">
           Enter your playR order number or logistics AWB to receive live shipment telemetry and estimated delivery updates.

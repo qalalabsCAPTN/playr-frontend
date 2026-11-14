@@ -4,18 +4,21 @@ import { Archivo, Chivo, Inter } from 'next/font/google';
 import './globals.css';
 import { Providers } from '@/components/layout/Providers';
 import { StorefrontShell } from '@/components/layout/StorefrontShell';
+import { loadPlayrContent } from '@/lib/content/load';
 
 const archivo = Archivo({ subsets: ['latin'], variable: '--font-archivo', weight: ['400', '500', '600', '700', '800'] });
 const chivo = Chivo({ subsets: ['latin'], variable: '--font-chivo' });
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
-export const metadata: Metadata = {
+export async function generateMetadata(): Promise<Metadata> {
+  const fields = await loadPlayrContent('home');
+  return {
   metadataBase: new URL('https://playr.in'),
   title: {
-    default: 'playR | Luxury Sportwear & Performance Gear',
+    default: fields['home.seo.title'] || 'playR | Luxury Sportwear & Performance Gear',
     template: '%s | playR'
   },
-  description: 'High-performance athletic gear, official IPL & MLC merchandise, and technical streetwear apparel.',
+  description: fields['home.seo.description'] || 'High-performance athletic gear, official IPL & MLC merchandise, and technical streetwear apparel.',
   alternates: {
     canonical: '/',
   },
@@ -30,20 +33,22 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'playR | Luxury Sportwear & Performance Gear',
-    description: 'High-performance athletic gear, official IPL & MLC merchandise, and technical streetwear apparel.',
+    description: fields['home.seo.description'] || 'High-performance athletic gear, official IPL & MLC merchandise, and technical streetwear apparel.',
   },
-};
+  };
+}
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const fields = await loadPlayrContent('home');
   return (
     <html lang="en">
       <body className={`${archivo.variable} ${chivo.variable} ${inter.variable} min-h-screen flex flex-col`}>
         <Providers>
-          <StorefrontShell>
+          <StorefrontShell fields={fields}>
             {children}
           </StorefrontShell>
         </Providers>

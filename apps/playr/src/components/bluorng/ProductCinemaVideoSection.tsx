@@ -2,6 +2,7 @@
 
 import React, { useRef, useState } from 'react';
 import Link from 'next/link';
+import { usePlayrField } from '@/components/content/PlayrContentProvider';
 
 interface ProductCinemaVideoSectionProps {
   videoSrc?: string;
@@ -22,6 +23,11 @@ export default function ProductCinemaVideoSection({
   ctaText = 'Shop The Pro Series',
   ctaHref = '/collections/new-in',
 }: ProductCinemaVideoSectionProps) {
+  const liveBadge = usePlayrField('home.arena.badge', badge);
+  const liveTitle = usePlayrField('home.arena.heading', title);
+  const liveSubtitle = usePlayrField('home.arena.description', subtitle);
+  const liveCta = usePlayrField('home.arena.cta', ctaText);
+  const liveHref = usePlayrField('home.arena.href', ctaHref);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isMuted, setIsMuted] = useState(true);
 
@@ -52,7 +58,7 @@ export default function ProductCinemaVideoSection({
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-2 text-[10px] md:text-xs font-black uppercase tracking-wider px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-white border border-white/30">
               <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-              {badge}
+              {liveBadge}
             </span>
 
             {/* Mute/Unmute sound toggle */}
@@ -68,19 +74,19 @@ export default function ProductCinemaVideoSection({
 
           <div className="max-w-xl">
             <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black uppercase tracking-tight text-white leading-none">
-              {title}
+              {liveTitle}
             </h2>
             <p className="text-xs sm:text-sm md:text-base text-white/80 mt-2 sm:mt-3 leading-relaxed max-w-lg">
-              {subtitle}
+              {liveSubtitle}
             </p>
 
             {/* Prominent CTA Button with Hyperlink */}
             <div className="mt-4 sm:mt-6">
               <Link
-                href={ctaHref}
+                href={liveHref}
                 className="inline-flex items-center gap-2 px-6 sm:px-8 py-3 sm:py-3.5 rounded-full bg-white hover:bg-white/90 text-black font-extrabold text-xs sm:text-sm uppercase tracking-wider transition-all duration-200 transform hover:scale-105 shadow-xl"
               >
-                {ctaText}
+                {liveCta}
                 <span className="text-base leading-none">→</span>
               </Link>
             </div>

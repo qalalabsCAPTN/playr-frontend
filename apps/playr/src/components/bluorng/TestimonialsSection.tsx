@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useRef, useState, useEffect, useCallback } from 'react';
+import { usePlayrField } from '@/components/content/PlayrContentProvider';
 
 interface TestimonialItem {
   id: string;
@@ -71,6 +72,9 @@ const TESTIMONIALS: TestimonialItem[] = [
 ];
 
 export default function TestimonialsSection() {
+  const eyebrow = usePlayrField('home.reviews.eyebrow', 'Verified Athlete Reviews');
+  const rating = usePlayrField('home.reviews.rating', '★ 4.9/5 Average Rating');
+  const heading = usePlayrField('home.reviews.heading', 'What Athletes Say');
   const scrollRef = useRef<HTMLDivElement>(null);
   const [isPaused, setIsPaused] = useState(false);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -130,14 +134,14 @@ export default function TestimonialsSection() {
         <div>
           <div className="flex items-center gap-2">
             <span className="text-[10px] md:text-[11px] font-bold tracking-[0.16em] uppercase text-amber-600 dark:text-amber-400">
-              Verified Athlete Reviews
+              {eyebrow}
             </span>
             <span className="text-[11px] font-semibold text-[var(--muted)]">
-              ★ 4.9/5 Average Rating
+              {rating}
             </span>
           </div>
           <h2 className="text-xl md:text-2xl font-black uppercase tracking-tight text-[var(--fg)] mt-0.5">
-            What Athletes Say
+            {heading}
           </h2>
         </div>
 

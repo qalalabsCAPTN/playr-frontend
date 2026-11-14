@@ -4,6 +4,7 @@ import React, { useRef, useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import ProductCard from './ProductCard';
 import { BluorngProduct } from '@/lib/bluorng-data';
+import { usePlayrField } from '@/components/content/PlayrContentProvider';
 
 interface NewArrivalsSliderProps {
   products: BluorngProduct[];
@@ -16,6 +17,10 @@ export default function NewArrivalsSlider({
   title = 'New Arrivals',
   moreHref = '/collections/new-in',
 }: NewArrivalsSliderProps) {
+  const heading = usePlayrField('home.arrivals.heading', title);
+  const eyebrow = usePlayrField('home.arrivals.eyebrow', 'Fresh Drop');
+  const cta = usePlayrField('home.arrivals.cta', 'View all');
+  const href = usePlayrField('home.arrivals.href', moreHref);
   // Ensure exactly 10 cards
   const displayProducts = products.slice(0, 10);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -78,24 +83,24 @@ export default function NewArrivalsSlider({
         <div>
           <div className="flex items-center gap-2">
             <span className="text-[10px] md:text-[11px] font-bold tracking-[0.16em] uppercase text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-200/50">
-              Fresh Drop
+              {eyebrow}
             </span>
             <span className="text-[11px] font-semibold text-[var(--muted)]">
               {displayProducts.length} items
             </span>
           </div>
           <h2 className="text-xl md:text-2xl font-black uppercase tracking-tight text-[var(--fg)] mt-1">
-            {title}
+            {heading}
           </h2>
         </div>
 
         <div className="flex items-center gap-2">
           {moreHref && (
             <Link
-              href={moreHref}
+              href={href}
               className="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider px-3.5 py-1.5 rounded-full bg-[var(--fg)] text-[var(--page-bg)] hover:opacity-90 transition-opacity"
             >
-              View all
+              {cta}
               <span>→</span>
             </Link>
           )}

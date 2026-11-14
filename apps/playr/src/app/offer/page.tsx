@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRemotePlayrField } from '@/components/content/useRemotePlayrField';
 
 interface OfferCardProps {
   title: string;
@@ -92,6 +93,7 @@ const offers: OfferCardProps[] = [
 ];
 
 export default function ClubOffersPage() {
+  const heading = useRemotePlayrField('offers.hero.heading');
   return (
     <main className="min-h-screen bg-[#f8f6f0] dark:bg-[#14120e] text-[#1c1a16] dark:text-[#f4f4f4] pt-24 pb-24 px-4 sm:px-6 lg:px-10 transition-colors duration-300">
       
@@ -123,7 +125,7 @@ export default function ClubOffersPage() {
       <div className="max-w-[1400px] mx-auto space-y-10">
         {/* Header */}
         <section className="text-center space-y-3 max-w-2xl mx-auto">
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-black uppercase tracking-tight">Club Offers</h1>
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-black uppercase tracking-tight">{heading}</h1>
           <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400">
             Explore all current club offers below. Click the heading or banner to open the matching collection or product page.
           </p>

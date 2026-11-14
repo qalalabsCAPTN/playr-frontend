@@ -1,5 +1,7 @@
 import React from "react"
 import Link from "next/link"
+import { loadPlayrContent } from "@/lib/content/load"
+import { readPlayrField } from "@/lib/content/registry"
 
 const steps = [
   {
@@ -37,19 +39,20 @@ const notEligible = [
   "Items marked as Final Sale",
 ]
 
-export default function ReturnsPage() {
+export default async function ReturnsPage() {
+  const fields = await loadPlayrContent("returns")
   return (
     <main className="min-h-screen bg-background pt-32 pb-24">
       <div className="max-w-[900px] mx-auto px-4 md:px-container-margin-desktop">
 
         {/* Header */}
         <div className="mb-16">
-          <span className="text-primary font-bold text-xs uppercase tracking-[0.3em] mb-4 block">Policy</span>
+          <span className="text-primary font-bold text-xs uppercase tracking-[0.3em] mb-4 block">{readPlayrField(fields, "returns.hero.kicker")}</span>
           <h1 className="font-black text-5xl md:text-6xl uppercase tracking-tighter text-on-surface mb-6">
-            Returns &amp; Exchanges
+            {readPlayrField(fields, "returns.hero.heading")}
           </h1>
           <p className="text-on-surface-variant text-lg max-w-xl">
-            We stand behind every product. If something isn&apos;t right, we&apos;ll make it right — fast.
+            {readPlayrField(fields, "returns.hero.body")}
           </p>
         </div>
 

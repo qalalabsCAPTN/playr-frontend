@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Mail, Phone, MapPin, MessageSquare, Send, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { useRemotePlayrField } from '@/components/content/useRemotePlayrField';
 
 export default function ContactPage() {
   const [firstName, setFirstName] = useState('');
@@ -13,6 +14,9 @@ export default function ContactPage() {
   const [message, setMessage] = useState('');
   const [status, setStatus] = useState('');
   const [loading, setLoading] = useState(false);
+  const kicker = useRemotePlayrField('contact.hero.kicker');
+  const heading = useRemotePlayrField('contact.hero.heading');
+  const intro = useRemotePlayrField('contact.hero.body');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,13 +51,13 @@ export default function ContactPage() {
       {/* Header */}
       <div className="text-center mb-16 max-w-3xl mx-auto">
         <span className="text-[var(--accent)] font-bold text-xs uppercase tracking-[0.3em] mb-3 block">
-          Concierge &amp; Inquiries
+          {kicker}
         </span>
         <h1 className="font-black text-4xl sm:text-6xl uppercase tracking-tighter text-[var(--fg)] mb-4">
-          Get in Touch
+          {heading}
         </h1>
         <p className="text-[var(--muted)] text-sm sm:text-base leading-relaxed">
-          Ask us anything! Whether you have an inquiry on match jerseys, delivery telemetry, bulk teamwear, or licensing, TEAM playR is at your service.
+          {intro}
         </p>
       </div>
 

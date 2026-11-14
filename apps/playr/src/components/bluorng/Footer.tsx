@@ -1,12 +1,17 @@
 'use client';
 
 import Link from 'next/link';
+import { usePlayrField } from '@/components/content/PlayrContentProvider';
 
 export default function Footer() {
+  const searches = usePlayrField('home.footer.searches', 'Popular searches');
+  const connect = usePlayrField('home.footer.connect', 'Connect with us');
+  const support = usePlayrField('home.footer.support', 'Order Support');
+  const brand = usePlayrField('home.footer.brand', 'We are playR');
   return (
     <>
       <div className="popstrip">
-        <b>Popular searches</b>
+        <b>{searches}</b>
         <Link href="/collections/t-shirt">Shop by category</Link>
         <Link href="/collections/new-in">Shop by style</Link>
         <Link href="/collections/all-products">Shop by color</Link>
@@ -15,7 +20,7 @@ export default function Footer() {
       <footer className="footer">
         <div className="footer__grid">
           <div>
-            <h4>Connect with us</h4>
+            <h4>{connect}</h4>
             <a href="tel:+918448441388">Call</a>
             <a href="https://wa.me/918448441388">Text (WhatsApp)</a>
             <a href="https://www.instagram.com/playr.in" target="_blank" rel="noreferrer">
@@ -29,7 +34,7 @@ export default function Footer() {
             </a>
           </div>
           <div>
-            <h4>Order Support</h4>
+            <h4>{support}</h4>
             <Link href="/account/returns">Make a return/Exchange</Link>
             <Link href="/pages/returns">Refund/Exchange policy</Link>
             <Link href="/account/tracking">Track your order</Link>
@@ -38,7 +43,7 @@ export default function Footer() {
             <Link href="/pages/terms">Terms</Link>
           </div>
           <div>
-            <h4>We are playR</h4>
+            <h4>{brand}</h4>
             <Link href="/about">Our story</Link>
             <Link href="/lookbook">Lookbook</Link>
             <Link href="/account?tab=rewards">Earn Rewards</Link>

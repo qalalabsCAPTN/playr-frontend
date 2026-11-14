@@ -4,6 +4,7 @@ import React, { useRef, useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import ProductCard from './ProductCard';
 import { BluorngProduct } from '@/lib/bluorng-data';
+import { usePlayrField } from '@/components/content/PlayrContentProvider';
 
 interface BestSellerProductsSectionProps {
   products: BluorngProduct[];
@@ -16,6 +17,9 @@ export default function BestSellerProductsSection({
   title = 'Best Seller Products',
   moreHref = '/collections/all-products',
 }: BestSellerProductsSectionProps) {
+  const eyebrow = usePlayrField('home.bestProducts.eyebrow', 'Top Rated & Loved');
+  const heading = usePlayrField('home.bestProducts.heading', title);
+  const href = usePlayrField('home.bestProducts.href', moreHref);
   // Ensure 10 items
   const displayProducts = products.slice(0, 10);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -77,21 +81,21 @@ export default function BestSellerProductsSection({
         <div>
           <div className="flex items-center gap-2">
             <span className="text-[10px] md:text-[11px] font-bold tracking-[0.16em] uppercase text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 rounded-full border border-amber-200/50">
-              Top Rated &amp; Loved
+              {eyebrow}
             </span>
             <span className="text-[11px] font-semibold text-[var(--muted)]">
               || 1:1 Aspect Ratio ||
             </span>
           </div>
           <h2 className="text-xl md:text-2xl font-black uppercase tracking-tight text-[var(--fg)] mt-1">
-            {title}
+            {heading}
           </h2>
         </div>
 
         <div className="flex items-center gap-2">
           {moreHref && (
             <Link
-              href={moreHref}
+              href={href}
               className="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider px-3.5 py-1.5 rounded-full bg-[var(--fg)] text-[var(--page-bg)] hover:opacity-90 transition-opacity"
             >
               Shop All

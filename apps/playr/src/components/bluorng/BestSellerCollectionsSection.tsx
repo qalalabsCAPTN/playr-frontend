@@ -2,6 +2,7 @@
 
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import { usePlayrField } from '@/components/content/PlayrContentProvider';
 
 interface BestSellerCollectionItem {
   id: string;
@@ -66,6 +67,8 @@ const BEST_SELLER_COLLECTIONS: BestSellerCollectionItem[] = [
 ];
 
 export default function BestSellerCollectionsSection() {
+  const eyebrow = usePlayrField('home.bestCollections.eyebrow', 'Curated Lines');
+  const heading = usePlayrField('home.bestCollections.heading', '1:1 Best Seller Collections');
   const scrollRef = useRef<HTMLDivElement>(null);
   const [isPaused, setIsPaused] = useState(false);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -124,10 +127,10 @@ export default function BestSellerCollectionsSection() {
       <div className="flex items-center justify-between mb-4 md:mb-6 px-1">
         <div>
           <span className="text-[10px] md:text-[11px] font-bold tracking-[0.16em] uppercase text-[var(--muted)]">
-            Curated Lines
+            {eyebrow}
           </span>
           <h2 className="text-xl md:text-2xl font-black uppercase tracking-tight text-[var(--fg)] mt-0.5">
-            1:1 Best Seller Collections
+            {heading}
           </h2>
         </div>
 

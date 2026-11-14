@@ -2,6 +2,7 @@
 
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import { usePlayrField } from '@/components/content/PlayrContentProvider';
 
 interface IPLCollabItem {
   id: string;
@@ -55,6 +56,8 @@ const IPL_COLLABS: IPLCollabItem[] = [
 ];
 
 export default function IPLCollabSection() {
+  const eyebrow = usePlayrField('home.collaborations.eyebrow', 'Official Alliances');
+  const heading = usePlayrField('home.collaborations.heading', 'Official Collaborations: IPL & Leagues');
   const scrollRef = useRef<HTMLDivElement>(null);
   const [isPaused, setIsPaused] = useState(false);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -113,10 +116,10 @@ export default function IPLCollabSection() {
       <div className="flex items-center justify-between mb-4 md:mb-6 px-1">
         <div>
           <span className="text-[10px] md:text-[11px] font-bold tracking-[0.16em] uppercase text-amber-600 dark:text-amber-400">
-            Official Alliances
+            {eyebrow}
           </span>
           <h2 className="text-xl md:text-2xl font-black uppercase tracking-tight text-[var(--fg)] mt-0.5">
-            Official Collaborations: IPL &amp; Leagues
+            {heading}
           </h2>
         </div>
 

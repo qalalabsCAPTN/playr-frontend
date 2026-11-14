@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { usePlayrField } from '@/components/content/PlayrContentProvider';
 import { usePathname, useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { useCart } from './CartContext';
@@ -70,6 +71,10 @@ function MegaCorners() {
 }
 
 export default function Header() {
+  const categoriesLabel = usePlayrField('home.nav.categories', 'Categories');
+  const collectionsLabel = usePlayrField('home.nav.collections', 'Collections');
+  const brandsLabel = usePlayrField('home.nav.brands', 'Brands');
+  const b2bLabel = usePlayrField('home.nav.b2b', 'B2B');
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [megaOpen, setMegaOpen] = useState(false);
   const [brandsOpen, setBrandsOpen] = useState(false);
@@ -146,24 +151,24 @@ export default function Header() {
               onMouseEnter={() => { setCategoriesOpen(true); setMegaOpen(false); setBrandsOpen(false); }}
               onClick={() => { setCategoriesOpen((v) => !v); setMegaOpen(false); setBrandsOpen(false); }}
             >
-              Categories
+              {categoriesLabel}
             </button>
             <button
               className={`header__link ${megaOpen ? 'active' : ''}`}
               onMouseEnter={() => { setMegaOpen(true); setCategoriesOpen(false); setBrandsOpen(false); }}
               onClick={() => { setMegaOpen((v) => !v); setCategoriesOpen(false); setBrandsOpen(false); }}
             >
-              Collections
+              {collectionsLabel}
             </button>
             <button
               className={`header__link ${brandsOpen ? 'active' : ''}`}
               onMouseEnter={() => { setBrandsOpen(true); setCategoriesOpen(false); setMegaOpen(false); }}
               onClick={() => { setBrandsOpen((v) => !v); setCategoriesOpen(false); setMegaOpen(false); }}
             >
-              Brands
+              {brandsLabel}
             </button>
             <Link href="/b2b" className="header__link">
-              B2B
+              {b2bLabel}
             </Link>
           </nav>
 

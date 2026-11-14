@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import { loadPlayrContent } from '@/lib/content/load';
+import { readPlayrField } from '@/lib/content/registry';
 
 export const metadata: Metadata = { title: 'Our Story' };
 
@@ -17,17 +19,17 @@ const VALUES = [
 
 const PARTNERS = ['MI', 'CSK', 'RR', 'PBKS', 'KKR', 'GT', 'LSG', 'SRH', 'UP Yoddhas', 'Seattle Orcas'];
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const fields = await loadPlayrContent('about');
   return (
     <div className="page">
       <section className="page-hero">
-        <span className="page-hero__kicker">Luminous Performance</span>
-        <h1>Limitless<br />Performance</h1>
+        <span className="page-hero__kicker">{readPlayrField(fields, 'about.hero.kicker')}</span>
+        <h1>{readPlayrField(fields, 'about.hero.line1')}<br />{readPlayrField(fields, 'about.hero.line2')}</h1>
         <p>
-          Designed for the elite, engineered for the athlete. We define the intersection of
-          technical innovation and modern athletic lifestyle.
+          {readPlayrField(fields, 'about.hero.body')}
         </p>
-        <Link href="/collections/all-products" className="pill pill--light">Explore the Core</Link>
+        <Link href={readPlayrField(fields, 'about.hero.href')} className="pill pill--light">{readPlayrField(fields, 'about.hero.cta')}</Link>
       </section>
 
       <section className="timeline">

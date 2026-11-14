@@ -2,6 +2,7 @@
 
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import { usePlayrField } from '@/components/content/PlayrContentProvider';
 
 export interface CategoryCardItem {
   id: string;
@@ -98,6 +99,10 @@ const CATEGORY_CARDS: CategoryCardItem[] = [
 ];
 
 export default function CategorySlider() {
+  const eyebrow = usePlayrField('home.category.eyebrow', 'Explore The Range');
+  const heading = usePlayrField('home.category.heading', 'Shop by Category');
+  const cta = usePlayrField('home.category.cta', 'All Categories');
+  const href = usePlayrField('home.category.href', '/collections');
   const scrollRef = useRef<HTMLDivElement>(null);
   const [isPaused, setIsPaused] = useState(false);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -156,19 +161,19 @@ export default function CategorySlider() {
       <div className="flex items-center justify-between mb-4 md:mb-6 px-1">
         <div>
           <span className="text-[10px] md:text-[11px] font-bold tracking-[0.16em] uppercase text-[var(--muted)]">
-            Explore The Range
+            {eyebrow}
           </span>
           <h2 className="text-xl md:text-2xl font-black uppercase tracking-tight text-[var(--fg)] mt-0.5">
-            Shop by Category
+            {heading}
           </h2>
         </div>
 
         <div className="flex items-center gap-2">
           <Link
-            href="/collections"
+            href={href}
             className="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider px-3.5 py-1.5 rounded-full bg-[var(--fg)] text-[var(--page-bg)] hover:opacity-90 transition-opacity"
           >
-            All Categories →
+            {cta} →
           </Link>
 
           <button

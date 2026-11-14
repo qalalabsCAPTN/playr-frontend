@@ -8,8 +8,15 @@ import CartDrawer from '@/components/bluorng/CartDrawer';
 import Footer from '@/components/bluorng/Footer';
 import SmoothScroll from '@/components/layout/SmoothScroll';
 import StarsBackground from '@/components/bluorng/StarsBackground';
+import { PlayrContentProvider } from '@/components/content/PlayrContentProvider';
 
-export function StorefrontShell({ children }: { children: React.ReactNode }) {
+export function StorefrontShell({
+  children,
+  fields,
+}: {
+  children: React.ReactNode;
+  fields?: Record<string, string>;
+}) {
   const pathname = usePathname();
   const isAdmin = pathname?.startsWith('/admin');
 
@@ -18,14 +25,16 @@ export function StorefrontShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <CartProvider>
-      <SmoothScroll />
-      <StarsBackground />
-      <Header />
-      <div className="page-frame" />
-      <main className="flex-1 relative z-[1]">{children}</main>
-      <CartDrawer />
-      <Footer />
-    </CartProvider>
+    <PlayrContentProvider fields={fields}>
+      <CartProvider>
+        <SmoothScroll />
+        <StarsBackground />
+        <Header />
+        <div className="page-frame" />
+        <main className="flex-1 relative z-[1]">{children}</main>
+        <CartDrawer />
+        <Footer />
+      </CartProvider>
+    </PlayrContentProvider>
   );
 }

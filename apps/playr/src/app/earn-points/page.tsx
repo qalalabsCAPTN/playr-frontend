@@ -1,8 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import { useRemotePlayrField } from '@/components/content/useRemotePlayrField';
 
 export default function EarnPointsPage() {
+  const heading = useRemotePlayrField('rewards.hero.heading');
   const [copied, setCopied] = useState(false);
   const [timeframe, setTimeframe] = useState<'week' | 'month' | 'year'>('month');
   const [showActivityHistory, setShowActivityHistory] = useState(false);
@@ -50,7 +52,7 @@ export default function EarnPointsPage() {
       <div className="max-w-5xl mx-auto space-y-16">
         {/* Top Header */}
         <section className="space-y-4">
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">Your playR Reward</h1>
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">{heading}</h1>
           <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-400">
             Earn Points with every purchase and redeem them for discounts!
           </p>

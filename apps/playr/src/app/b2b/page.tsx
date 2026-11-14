@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from 'react';
 import { useCart } from '@/components/bluorng/CartContext';
+import { useRemotePlayrField } from '@/components/content/useRemotePlayrField';
 
 const OFFERS = [
   { icon: '👕', title: 'Custom Teamwear', text: 'Fully customized jerseys, training gear, and travel kits engineered with our AERODRY technology for your specific squad.' },
@@ -11,6 +12,10 @@ const OFFERS = [
 
 export default function B2BPage() {
   const cart = useCart();
+  const kicker = useRemotePlayrField('b2b.hero.kicker');
+  const heading = useRemotePlayrField('b2b.hero.heading');
+  const intro = useRemotePlayrField('b2b.hero.body');
+  const cta = useRemotePlayrField('b2b.hero.cta');
   const [sent, setSent] = useState(false);
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
@@ -43,13 +48,12 @@ export default function B2BPage() {
   return (
     <div className="page">
       <section className="page-hero">
-        <span className="page-hero__kicker">Corporate & Bulk</span>
-        <h1>Equip Your Team</h1>
+        <span className="page-hero__kicker">{kicker}</span>
+        <h1>{heading}</h1>
         <p>
-          From professional sporting franchises to corporate wellness programs, playR delivers
-          high-performance teamwear and bulk equipment at scale.
+          {intro}
         </p>
-        <a href="#inquiry" className="pill pill--light">Request Catalogue</a>
+        <a href="#inquiry" className="pill pill--light">{cta}</a>
       </section>
 
       <div className="pgrid3">

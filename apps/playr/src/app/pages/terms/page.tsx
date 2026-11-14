@@ -1,5 +1,7 @@
 import React from "react"
 import Link from "next/link"
+import { loadPlayrContent } from "@/lib/content/load"
+import { readPlayrField } from "@/lib/content/registry"
 
 const sections = [
   {
@@ -71,19 +73,20 @@ const sections = [
   }
 ]
 
-export default function TermsPage() {
+export default async function TermsPage() {
+  const fields = await loadPlayrContent("terms")
   return (
     <main className="min-h-screen bg-background pt-32 pb-24">
       <div className="max-w-[800px] mx-auto px-4 md:px-container-margin-desktop">
 
         {/* Header */}
         <div className="mb-16">
-          <span className="text-primary font-bold text-xs uppercase tracking-[0.3em] mb-4 block">Legal</span>
+          <span className="text-primary font-bold text-xs uppercase tracking-[0.3em] mb-4 block">{readPlayrField(fields, "terms.hero.kicker")}</span>
           <h1 className="font-black text-5xl md:text-6xl uppercase tracking-tighter text-on-surface mb-6">
-            Terms of Service
+            {readPlayrField(fields, "terms.hero.heading")}
           </h1>
           <p className="text-on-surface-variant text-lg">
-            Last updated: June 2026. Please read these terms carefully before using playr.in or making a purchase.
+            {readPlayrField(fields, "terms.hero.body")}
           </p>
         </div>
 

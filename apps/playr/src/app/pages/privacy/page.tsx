@@ -1,5 +1,7 @@
 import React from "react"
 import Link from "next/link"
+import { loadPlayrContent } from "@/lib/content/load"
+import { readPlayrField } from "@/lib/content/registry"
 
 const sections = [
   {
@@ -67,19 +69,20 @@ const sections = [
   }
 ]
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const fields = await loadPlayrContent("privacy")
   return (
     <main className="min-h-screen bg-background pt-32 pb-24">
       <div className="max-w-[800px] mx-auto px-4 md:px-container-margin-desktop">
 
         {/* Header */}
         <div className="mb-16">
-          <span className="text-primary font-bold text-xs uppercase tracking-[0.3em] mb-4 block">Legal</span>
+          <span className="text-primary font-bold text-xs uppercase tracking-[0.3em] mb-4 block">{readPlayrField(fields, "privacy.hero.kicker")}</span>
           <h1 className="font-black text-5xl md:text-6xl uppercase tracking-tighter text-on-surface mb-6">
-            Privacy Policy
+            {readPlayrField(fields, "privacy.hero.heading")}
           </h1>
           <p className="text-on-surface-variant text-lg">
-            Last updated: June 2026. This policy describes how playR Sports Pvt. Ltd. collects, uses, and protects your personal information.
+            {readPlayrField(fields, "privacy.hero.body")}
           </p>
         </div>
 

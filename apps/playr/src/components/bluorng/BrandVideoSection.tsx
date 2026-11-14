@@ -2,6 +2,7 @@
 
 import React, { useRef, useState } from 'react';
 import Link from 'next/link';
+import { usePlayrField } from '@/components/content/PlayrContentProvider';
 
 interface BrandVideoSectionProps {
   videoSrc?: string;
@@ -14,6 +15,11 @@ export default function BrandVideoSection({
   poster = 'https://cdn.shopify.com/s/files/1/0679/5939/0427/files/csk_web_banner__jpg.jpg',
   ctaHref = '/about',
 }: BrandVideoSectionProps) {
+  const eyebrow = usePlayrField('home.movement.eyebrow', 'The playR Movement');
+  const heading = usePlayrField('home.movement.heading', 'Defy Limits. Play Bold.');
+  const description = usePlayrField('home.movement.description', 'playR was born on the pitch, engineered for athletes and creators who refuse to settle. From official IPL match day jerseys to technical everyday activewear, every piece is built with AERODRY tech, high-tensile poly fibers, and tournament-grade craftsmanship.');
+  const cta = usePlayrField('home.movement.cta', 'Explore Our Heritage & Tech');
+  const href = usePlayrField('home.movement.href', ctaHref);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isPlaying, setIsPlaying] = useState(true);
   const [isMuted, setIsMuted] = useState(true);
@@ -78,18 +84,16 @@ export default function BrandVideoSection({
         <div className="lg:col-span-5 flex flex-col justify-center">
           <div className="flex items-center gap-2 mb-2">
             <span className="text-[10px] md:text-[11px] font-bold tracking-[0.16em] uppercase text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-2.5 py-0.5 rounded-full border border-amber-200/50">
-              The playR Movement
+              {eyebrow}
             </span>
           </div>
 
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black uppercase tracking-tight text-[var(--fg)] leading-tight">
-            Defy Limits. Play Bold.
+            {heading}
           </h2>
 
           <p className="text-xs sm:text-sm text-[var(--muted)] mt-3 leading-relaxed">
-            playR was born on the pitch, engineered for athletes and creators who refuse to settle.
-            From official IPL match day jerseys to technical everyday activewear, every piece is built
-            with AERODRY tech, high-tensile poly fibers, and tournament-grade craftsmanship.
+            {description}
           </p>
 
           <div className="mt-4 sm:mt-5 flex items-center gap-3">
@@ -112,10 +116,10 @@ export default function BrandVideoSection({
           {/* Prominent CTA Button with Hyperlink */}
           <div className="mt-6">
             <Link
-              href={ctaHref}
+              href={href}
               className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-[var(--fg)] text-[var(--page-bg)] hover:opacity-90 font-extrabold text-xs sm:text-sm uppercase tracking-wider transition-all duration-200 transform hover:translate-x-1 shadow-md"
             >
-              Explore Our Heritage &amp; Tech
+              {cta}
               <span className="text-base leading-none">→</span>
             </Link>
           </div>

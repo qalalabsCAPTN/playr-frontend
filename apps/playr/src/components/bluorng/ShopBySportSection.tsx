@@ -2,6 +2,7 @@
 
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import { usePlayrField } from '@/components/content/PlayrContentProvider';
 
 interface SportCollectionItem {
   id: string;
@@ -66,6 +67,8 @@ const SPORT_COLLECTIONS: SportCollectionItem[] = [
 ];
 
 export default function ShopBySportSection() {
+  const eyebrow = usePlayrField('home.sport.eyebrow', 'Disciplines & Arenas');
+  const heading = usePlayrField('home.sport.heading', 'Shop by Sport');
   const scrollRef = useRef<HTMLDivElement>(null);
   const [isPaused, setIsPaused] = useState(false);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -124,10 +127,10 @@ export default function ShopBySportSection() {
       <div className="flex items-center justify-between mb-4 md:mb-6 px-1">
         <div>
           <span className="text-[10px] md:text-[11px] font-bold tracking-[0.16em] uppercase text-[var(--muted)]">
-            Disciplines &amp; Arenas
+            {eyebrow}
           </span>
           <h2 className="text-xl md:text-2xl font-black uppercase tracking-tight text-[var(--fg)] mt-0.5">
-            Shop by Sport
+            {heading}
           </h2>
         </div>
 
