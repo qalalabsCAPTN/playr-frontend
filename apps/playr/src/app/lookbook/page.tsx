@@ -1,5 +1,7 @@
 import Link from 'next/link';
+import { getPlayrLookbook, isPlayrPreviewRequest } from '@/lib/cms/playr-cms';
 
+export const revalidate = 60;
 export const metadata = { title: 'Lookbook — playR' };
 
 const FRAMES = [
@@ -38,14 +40,30 @@ const FRAMES = [
   'Artboard 36.png',
 ];
 
-export default function LookbookPage() {
+export default async function LookbookPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ preview?: string; token?: string }>;
+}) {
+  const isPreview = await isPlayrPreviewRequest(searchParams);
+  const cmsLookbook = await getPlayrLookbook('lookbook', isPreview);
+  const items =
+    cmsLookbook && cmsLookbook.items.length > 0
+      ? cmsLookbook.items
+      : FRAMES.map((file) => ({
+          id: file,
+          title: `Lookbook ${file}`,
+          imageUrl: `/lookbook/${encodeURIComponent(file)}`,
+        }));
+
   return (
     <main className="listing">
       <div className="listing__head">
         <div>
-          <h1 className="listing__title">Lookbook</h1>
+          <h1 className="listing__title">{cmsLookbook?.title || 'Lookbook'}</h1>
           <p className="ui-sub" style={{ marginTop: 8 }}>
-            Campaign frames from the playR lookbook. Open Stories from the header for the full viewer.
+            {cmsLookbook?.description ||
+              'Campaign frames from the playR lookbook. Open Stories from the header for the full viewer.'}
           </p>
         </div>
         <Link href="/collections/all-products" className="pill">
@@ -59,9 +77,9 @@ export default function LookbookPage() {
           gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
         }}
       >
-        {FRAMES.map((file) => (
+        {items.map((item) => (
           <figure
-            key={file}
+            key={item.id}
             style={{
               margin: 0,
               borderRadius: 'var(--radius-lg)',
@@ -72,8 +90,8 @@ export default function LookbookPage() {
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={`/lookbook/${encodeURIComponent(file)}`}
-              alt={`Lookbook ${file}`}
+              src={item.imageUrl}
+              alt={item.title || 'playR Lookbook'}
               loading="lazy"
               style={{ width: '100%', aspectRatio: '3 / 4', objectFit: 'cover', display: 'block' }}
             />

@@ -1,0 +1,58 @@
+# Deploy PlayR (nectar-integrated) onto streetplayr-production Cloud Run service `playr`.
+# Does not touch StreetPlayR service `streetplayr` or legacy nectar-api.
+#
+# Submit from monorepo root:
+#   gcloud builds submit --project=streetplayr-production \
+#     --config=apps/playr/cloudbuild.streetplayr-production.yaml
+
+substitutions:
+  _REGION: asia-south1
+  _SERVICE: playr
+  _REPO: cloud-run-source-deploy
+  _SITE_URL: https://playr.vip
+  _NECTAR_CORE_API_URL: https://nectar-core-api-ryxz4ibsba-el.a.run.app
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -f
+      - apps/playr/Dockerfile
+      - -t
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:$BUILD_ID
+      - -t
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:latest
+      - .
+
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - --all-tags
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}
+
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_SERVICE}
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:$BUILD_ID
+      - --region=${_REGION}
+      - --platform=managed
+      - --allow-unauthenticated
+      - --port=8080
+      - --memory=1Gi
+      - --cpu=1
+      - --timeout=900
+      - --min-instances=0
+      - --max-instances=10
+      - --update-env-vars=NODE_ENV=production,NEXT_PUBLIC_BRAND_ID=playr,DEMO_INVENTORY_MODE=false,EASEBUZZ_ENV=prod,UNICOMMERCE_TRANSPORT_MODE=SOAP,UNICOMMERCE_API_URL=https://playr.unicommerce.com,UNICOMMERCE_FACILITY_CODE=playR_Delhi,UNICOMMERCE_CHANNEL_CODE=PLAYR_CUSTOM,UNICOMMERCE_USERNAME=streetplayr,UNICOMMERCE_CHANNEL_USERNAME=playr-channel,NEXT_PUBLIC_SITE_URL=${_SITE_URL},NEXTAUTH_URL=${_SITE_URL},NECTAR_CORE_API_URL=${_NECTAR_CORE_API_URL},NECTAR_API_URL=${_NECTAR_CORE_API_URL},NEXT_PUBLIC_NECTAR_API_URL=${_NECTAR_CORE_API_URL},PLAYR_CMS_BFF_URL=https://ecosystem-admin-1081952187019.asia-south1.run.app
+      - --no-traffic
+      - --tag=preview
+
+images:
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:$BUILD_ID
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:latest

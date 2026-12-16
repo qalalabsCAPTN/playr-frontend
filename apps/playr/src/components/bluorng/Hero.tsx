@@ -14,8 +14,12 @@ const SLIDES = [
   { src: `${CDN}/Artboard_2.jpg_10.jpg?v=1779694962`, alt: 'Refined looks that always shine', href: '/collections/polos' },
 ];
 
-export default function Hero() {
-  const [slides, setSlides] = useState(SLIDES);
+export default function Hero({
+  cmsSlides,
+}: {
+  cmsSlides?: Array<{ src: string; alt: string; href: string }>;
+} = {}) {
+  const [slides, setSlides] = useState(cmsSlides && cmsSlides.length > 0 ? cmsSlides : SLIDES);
   const [idx, setIdx] = useState(0);
   const [paused, setPaused] = useState(false);
   const [mounted, setMounted] = useState(false);
