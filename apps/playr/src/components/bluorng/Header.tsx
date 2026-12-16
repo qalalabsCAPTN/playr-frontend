@@ -9,6 +9,7 @@ import StoryViewer from './StoryViewer';
 import LoginModal from '@/components/auth/LoginModal';
 import MobileNav from './MobileNav';
 import { stories, products } from '@/lib/bluorng-data';
+import type { PlayrNavLink } from '@/lib/cms/playr-cms';
 
 const Icon = {
   pin: (
@@ -69,7 +70,13 @@ function MegaCorners() {
   );
 }
 
-export default function Header() {
+export default function Header({
+  cmsHeaderItems = [],
+  cmsNavLabels = {},
+}: {
+  cmsHeaderItems?: PlayrNavLink[];
+  cmsNavLabels?: Record<string, string>;
+} = {}) {
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [megaOpen, setMegaOpen] = useState(false);
   const [brandsOpen, setBrandsOpen] = useState(false);
@@ -146,25 +153,32 @@ export default function Header() {
               onMouseEnter={() => { setCategoriesOpen(true); setMegaOpen(false); setBrandsOpen(false); }}
               onClick={() => { setCategoriesOpen((v) => !v); setMegaOpen(false); setBrandsOpen(false); }}
             >
-              Categories
+              {cmsNavLabels['home.nav.categories'] || 'Categories'}
             </button>
             <button
               className={`header__link ${megaOpen ? 'active' : ''}`}
               onMouseEnter={() => { setMegaOpen(true); setCategoriesOpen(false); setBrandsOpen(false); }}
               onClick={() => { setMegaOpen((v) => !v); setCategoriesOpen(false); setBrandsOpen(false); }}
+              aria-expanded={megaOpen}
             >
-              Collections
+              {cmsNavLabels['home.nav.collections'] || 'Collections'}
             </button>
             <button
               className={`header__link ${brandsOpen ? 'active' : ''}`}
               onMouseEnter={() => { setBrandsOpen(true); setCategoriesOpen(false); setMegaOpen(false); }}
               onClick={() => { setBrandsOpen((v) => !v); setCategoriesOpen(false); setMegaOpen(false); }}
+              aria-expanded={brandsOpen}
             >
-              Brands
+              {cmsNavLabels['home.nav.brands'] || 'Brands'}
             </button>
             <Link href="/b2b" className="header__link">
-              B2B
+              {cmsNavLabels['home.nav.b2b'] || 'B2B'}
             </Link>
+            {cmsHeaderItems.slice(0, 3).map((item) => (
+              <Link key={`${item.href}-${item.label}`} href={item.href || '/'} className="header__link">
+                {item.label}
+              </Link>
+            ))}
           </nav>
 
           <div className="header__logo">
@@ -172,16 +186,29 @@ export default function Header() {
               className={`header__pill-plus ${megaOpen || categoriesOpen || brandsOpen ? 'active' : ''}`}
               onClick={() => setMegaOpen((v) => !v)}
               aria-label="Menu"
+              aria-expanded={megaOpen || categoriesOpen || brandsOpen}
             >
               +
             </button>
-            <Link href="/" className="header__pill-link">
+            <Link href="/" className="header__pill-link" aria-label="playR home">
               <img src="/logo.png" alt="playR" />
             </Link>
           </div>
 
           <div className="header__right">
-            <div className="theme-toggle" onClick={toggleTheme} role="button" aria-label="Toggle dark theme">
+            <div
+              className="theme-toggle"
+              onClick={toggleTheme}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  toggleTheme();
+                }
+              }}
+              role="button"
+              tabIndex={0}
+              aria-label={theme === 'default' ? 'Switch to dark theme' : 'Switch to light theme'}
+            >
               <div className="theme-toggle__thumb">
                 {theme === 'default' ? (
                   <svg viewBox="0 0 24 24" fill="currentColor" style={{ width: '10px', height: '10px', display: 'block' }}>
@@ -215,11 +242,11 @@ export default function Header() {
             <button className="iconbtn hide-mobile" aria-label="Account" onClick={onAccount}>
               {Icon.user}
             </button>
-            <Link href="/wishlist" className="iconbtn" aria-label="Wishlist">
+            <Link href="/wishlist" className="iconbtn" aria-label={cart.wishlistCount > 0 ? `Wishlist, ${cart.wishlistCount} saved` : 'Wishlist'}>
               {Icon.bookmark}
               {cart.wishlistCount > 0 && <span className="iconbtn__count">{cart.wishlistCount}</span>}
             </Link>
-            <button className="iconbtn" onClick={() => cart.setOpen(true)} aria-label="Bag">
+            <button className="iconbtn" onClick={() => cart.setOpen(true)} aria-label={cart.count === 1 ? 'Bag, 1 item' : cart.count > 1 ? `Bag, ${cart.count} items` : 'Bag'}>
               {Icon.bag}
               {cart.count > 0 && <span className="iconbtn__count">{cart.count}</span>}
             </button>
@@ -233,15 +260,16 @@ export default function Header() {
           <div className="header__search-bar">
             <div className="header__search-input-wrap">
               <input
-                type="text"
-                placeholder="Search here....."
+                type="search"
+                placeholder="Search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
+                aria-label="Search products"
                 autoFocus
               />
               <span className="header__search-icon-inside">{Icon.search}</span>
             </div>
-            <button className="header__search-close" onClick={() => { setSearchOpen(false); setSearchQuery(''); }}>
+            <button type="button" className="header__search-close" aria-label="Close search" onClick={() => { setSearchOpen(false); setSearchQuery(''); }}>
               &times;
             </button>
           </div>
@@ -254,23 +282,23 @@ export default function Header() {
                 <div className="header__search-title">Collections</div>
                 <div className="header__search-list">
                   <Link href="/collections/new-in" className="header__search-item" onClick={() => setSearchOpen(false)}>
-                    <img src="https://cdn.shopify.com/s/files/1/0679/5939/0427/files/PST-133-COM-46.jpg?v=1784293374" alt="" />
+                    <img src="https://cdn.shopify.com/s/files/1/0679/5939/0427/files/PST-133-COM-46.jpg?v=1784293374" alt="New Arrivals" />
                     <span>New Arrivals</span>
                   </Link>
                   <Link href="/collections/jersey" className="header__search-item" onClick={() => setSearchOpen(false)}>
-                    <img src="https://cdn.shopify.com/s/files/1/0679/5939/0427/files/main__1_755c1c44-1010-434d-9796-8c0b96501998.jpg?v=1774446124" alt="" />
+                    <img src="https://cdn.shopify.com/s/files/1/0679/5939/0427/files/main__1_755c1c44-1010-434d-9796-8c0b96501998.jpg?v=1774446124" alt="Official Jerseys" />
                     <span>Official Jerseys</span>
                   </Link>
                   <Link href="/collections/equipments" className="header__search-item" onClick={() => setSearchOpen(false)}>
-                    <img src="https://cdn.shopify.com/s/files/1/0679/5939/0427/files/main_f9c71c48-7305-4f1e-8e36-ff32bf4cd0ea.jpg?v=1771049702" alt="" />
+                    <img src="https://cdn.shopify.com/s/files/1/0679/5939/0427/files/main_f9c71c48-7305-4f1e-8e36-ff32bf4cd0ea.jpg?v=1771049702" alt="Equipment" />
                     <span>Equipment</span>
                   </Link>
                   <Link href="/collections/accessories" className="header__search-item" onClick={() => setSearchOpen(false)}>
-                    <img src="https://cdn.shopify.com/s/files/1/0679/5939/0427/files/Artboard1_db8669c2-f8f1-4854-99a3-3b6342fbe6d7.jpg?v=1782909214" alt="" />
+                    <img src="https://cdn.shopify.com/s/files/1/0679/5939/0427/files/Artboard1_db8669c2-f8f1-4854-99a3-3b6342fbe6d7.jpg?v=1782909214" alt="Caps and Accessories" />
                     <span>Caps &amp; Accessories</span>
                   </Link>
                   <Link href="/collections/all-products" className="header__search-item" onClick={() => setSearchOpen(false)}>
-                    <img src="https://cdn.shopify.com/s/files/1/0679/5939/0427/files/PRSO26-MJHS_-_Match_Jersey_half-1.jpg?v=1781775513" alt="" />
+                    <img src="https://cdn.shopify.com/s/files/1/0679/5939/0427/files/PRSO26-MJHS_-_Match_Jersey_half-1.jpg?v=1781775513" alt="All Products" />
                     <span>All Products</span>
                   </Link>
                 </div>
@@ -282,7 +310,7 @@ export default function Header() {
                   {filteredProducts.length > 0 ? (
                     filteredProducts.slice(0, 5).map((p) => (
                       <Link key={p.handle} href={`/products/${p.handle}`} className="header__search-item" onClick={() => { setSearchOpen(false); setSearchQuery(''); }}>
-                        <img src={p.images[0]} alt="" loading="lazy" />
+                        <img src={p.images[0]} alt={p.title} loading="lazy" />
                         <div className="header__search-item-info">
                           <span className="header__search-item-title">{p.title}</span>
                           <span className="header__search-item-price">Rs. {p.price}</span>
@@ -292,6 +320,13 @@ export default function Header() {
                   ) : (
                     <div className="header__search-no-results">No products found matching &quot;{searchQuery}&quot;</div>
                   )}
+                  <Link
+                    href={`/search?q=${encodeURIComponent(searchQuery.trim())}`}
+                    className="header__search-item"
+                    onClick={() => setSearchOpen(false)}
+                  >
+                    <span>View all results</span>
+                  </Link>
                 </div>
               </div>
             )}

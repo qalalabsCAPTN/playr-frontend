@@ -14,12 +14,14 @@ const CATS = [
   { title: 'Equipment', href: '/collections/equipments', img: CDN + 'main_a108cb9d-5a2c-4a8c-8005-0b2ffbc0430e.jpg?v=1771051318' },
 ];
 
-export function CategoryTiles() {
+export function CategoryTiles({ fields = {} }: { fields?: Record<string, string> } = {}) {
   return (
     <section className="panel">
       <div className="panel__head">
-        <h2 className="panel__title">Shop by Category</h2>
-        <Link href="/collections/all-products" className="pill">Discover more</Link>
+        <h2 className="panel__title">{fields['home.category.heading'] || 'Shop by Category'}</h2>
+        <Link href={fields['home.category.href'] || '/collections/all-products'} className="pill">
+          {fields['home.category.cta'] || 'Discover more'}
+        </Link>
       </div>
       <Reveal stagger className="cattiles" as="div">
         {CATS.map((c) => (
@@ -33,24 +35,31 @@ export function CategoryTiles() {
   );
 }
 
-export function JerseyBanner() {
+export function JerseyBanner({ fields = {} }: { fields?: Record<string, string> } = {}) {
   return (
     <section className="panel">
       <Reveal className="jbanner" as="div">
         <div className="jbanner__media">
-          <img src={CDN + 'main__1_755c1c44-1010-434d-9796-8c0b96501998.jpg?v=1774446124'} alt="CSK Jersey" loading="lazy" />
+          <img
+            src={fields['home.customLab.leftImage'] || (CDN + 'main__1_755c1c44-1010-434d-9796-8c0b96501998.jpg?v=1774446124')}
+            alt={fields['home.customLab.leftAlt'] || 'CSK Jersey'}
+            loading="lazy"
+          />
         </div>
         <div className="jbanner__copy">
-          <span className="jbanner__kicker">Official Collaboration</span>
+          <span className="jbanner__kicker">{fields['home.customLab.badge'] || 'Official Collaboration'}</span>
           <h2 className="jbanner__title">
-            Official CSK <em>IPL Jersey</em>
+            {fields['home.customLab.heading'] || 'Official CSK IPL jersey'}
           </h2>
           <p>
-            Personalize your gear with your name and number. Experience the same quality as the
-            pros on the field.
+            {fields['home.customLab.description'] ||
+              'Personalize your gear with your name and number. Experience the same quality as the pros on the field.'}
           </p>
-          <Link href="/products/chennai-super-kings-authentic-match-jersey-ipl-2026-adult-plain-half-sleeve-1" className="pill jbanner__cta">
-            Customize now
+          <Link
+            href={fields['home.customLab.href'] || '/products/chennai-super-kings-authentic-match-jersey-ipl-2026-adult-plain-half-sleeve-1'}
+            className="pill jbanner__cta"
+          >
+            {fields['home.customLab.cta'] || 'Customize now'}
           </Link>
         </div>
       </Reveal>
@@ -60,15 +69,14 @@ export function JerseyBanner() {
 
 const PARTNERS = ['Chennai Super Kings', 'Lucknow Super Giants', 'Sunrisers Hyderabad', 'UP Yoddhas', 'Seattle Orcas', 'Rajasthan Royals', 'Bihar Cricket Association'];
 
-export function CollabMarquee() {
-  const row = [...PARTNERS, ...PARTNERS];
+export function CollabMarquee({ fields = {} }: { fields?: Record<string, string> } = {}) {
   return (
     <section className="panel marquee-panel">
-      <p className="marquee__kicker">Official Collaborations</p>
+      <p className="marquee__kicker">{fields['home.collaborations.eyebrow'] || 'Official collaborations'}</p>
       <div className="marquee">
         <div className="marquee__track">
-          {row.map((p, i) => (
-            <span key={`${p}-${i}`} className="marquee__item">{p}<i>✦</i></span>
+          {PARTNERS.map((p) => (
+            <span key={p} className="marquee__item">{p}</span>
           ))}
         </div>
       </div>
@@ -77,16 +85,16 @@ export function CollabMarquee() {
 }
 
 const TIERS = [
-  { icon: '🥉', name: 'Bronze', range: '0 – 499 XP' },
-  { icon: '🥈', name: 'Silver', range: '500 – 1,999 XP' },
-  { icon: '🥇', name: 'Gold', range: '2,000 – 4,999 XP' },
-  { icon: '💎', name: 'Elite', range: '5,000+ XP' },
+  { name: 'Bronze', range: '0 – 499 XP' },
+  { name: 'Silver', range: '500 – 1,999 XP' },
+  { name: 'Gold', range: '2,000 – 4,999 XP' },
+  { name: 'Elite', range: '5,000+ XP' },
 ];
 
 const XP_CHALLENGES = [
-  { icon: '🛍', title: 'First Purchase', desc: 'Complete your first order and unlock Silver status bonus XP.', xp: '+500 XP' },
-  { icon: '⭐', title: 'Leave a Review', desc: 'Write an honest product review and help the community.', xp: '+200 XP' },
-  { icon: '🤝', title: 'Refer a Friend', desc: 'Invite a teammate — you both unlock bonus XP.', xp: '+1,000 XP' },
+  { title: 'First purchase', desc: 'Complete your first order and unlock the Silver bonus.', xp: '+500 XP' },
+  { title: 'Leave a review', desc: 'Write a product review for other players.', xp: '+200 XP' },
+  { title: 'Refer a friend', desc: 'Invite a teammate. You both get bonus XP.', xp: '+1,000 XP' },
 ];
 
 export function XPProgram() {
@@ -94,8 +102,8 @@ export function XPProgram() {
     <section className="panel xp">
       <div className="panel__head">
         <div>
-          <p className="xp__kicker">playR XP Program</p>
-          <h2 className="xp__title">Play. Earn. <span>Dominate.</span></h2>
+          <p className="xp__kicker">playR XP</p>
+          <h2 className="xp__title">Play. Earn points.</h2>
         </div>
         <Link href="/challenges" className="pill">All Challenges →</Link>
       </div>
@@ -103,7 +111,6 @@ export function XPProgram() {
       <Reveal stagger className="xp__tiers" as="div">
         {TIERS.map((t) => (
           <div key={t.name} className="xp__tier">
-            <span className="xp__tier-icon">{t.icon}</span>
             <b>{t.name}</b>
             <span className="xp__tier-range">{t.range}</span>
           </div>
@@ -113,12 +120,11 @@ export function XPProgram() {
       <Reveal stagger className="xp__cards" as="div">
         {XP_CHALLENGES.map((c) => (
           <Link key={c.title} href="/challenges" className="xp__card">
-            <span className="xp__card-icon">{c.icon}</span>
             <div className="xp__card-body">
               <b>{c.title}</b>
               <p>{c.desc}</p>
             </div>
-            <span className="xp__badge">⚡ {c.xp}</span>
+            <span className="xp__badge">{c.xp}</span>
           </Link>
         ))}
       </Reveal>
@@ -128,34 +134,41 @@ export function XPProgram() {
   );
 }
 
-export function DefyLimits() {
+export function DefyLimits({ fields = {} }: { fields?: Record<string, string> } = {}) {
   return (
     <Reveal className="defy" as="section">
-      <img src={CDN + 'homepage_copy_2_copy_0qTEOVK.avif?v=1763957492'} alt="playR performance" loading="lazy" />
+      <img
+        src={fields['home.movement.image'] || (CDN + 'homepage_copy_2_copy_0qTEOVK.avif?v=1763957492')}
+        alt={fields['home.movement.heading'] || 'playR performance'}
+        loading="lazy"
+      />
       <div className="defy__overlay">
-        <h2>Defy Limits</h2>
-        <Link href="/collections/all-products" className="defy__cta">Discover the Tech</Link>
+        <h2>{fields['home.movement.heading'] || 'Kit for match day'}</h2>
+        <Link href={fields['home.movement.href'] || '/collections/all-products'} className="defy__cta">
+          {fields['home.movement.cta'] || 'Shop the kit'}
+        </Link>
       </div>
     </Reveal>
   );
 }
 
-export function BrandStory() {
+export function BrandStory({ fields = {} }: { fields?: Record<string, string> } = {}) {
   return (
     <section className="panel">
       <Reveal className="story" as="div">
         <div className="story__media">
-          <img src="/lookbook/artboard-1.jpg" alt="playR brand story" loading="lazy" />
-          <span className="story__play">▶</span>
+          <img src={fields['home.arena.image'] || '/lookbook/artboard-1.jpg'} alt="playR kit" loading="lazy" />
         </div>
         <div className="story__copy">
-          <span className="story__kicker">Our Story</span>
-          <h2>From the Pitch to the Streets.</h2>
+          <span className="story__kicker">{fields['home.arena.badge'] || 'Our story'}</span>
+          <h2>{fields['home.arena.heading'] || 'From the pitch to the street'}</h2>
           <p>
-            Born from a passion for sports and engineered with cutting-edge fabric technology.
-            playR is the bridge between elite athletic performance and everyday lifestyle.
+            {fields['home.arena.description'] ||
+              'playR launched in November 2021 as the clothing partner for Bihar Cricket Association, then as merchandise partner for Chennai Super Kings and Rajasthan Royals.'}
           </p>
-          <Link href="/about" className="pill pill--ghost">Our Heritage</Link>
+          <Link href={fields['home.arena.href'] || '/about'} className="pill pill--ghost">
+            {fields['home.arena.cta'] || 'Our story'}
+          </Link>
         </div>
       </Reveal>
     </section>
@@ -181,7 +194,7 @@ export function Newsletter() {
       });
       if (!res.ok) throw new Error('subscribe failed');
       setDone(true);
-      cart.showToast('Welcome to the movement of champions');
+      cart.showToast('You are on the list');
     } catch {
       cart.showToast('Could not subscribe. Try again.');
     }
@@ -190,11 +203,11 @@ export function Newsletter() {
   return (
     <section className="panel nl">
       <div className="nl__copy">
-        <h3>play<i>R</i></h3>
-        <p>Engineered for elite performance. Designed for everyday greatness. Join the movement of champions.</p>
+        <h3>playR notes</h3>
+        <p>New kit, team drops, and restocks. One email when there is something to wear.</p>
       </div>
       {done ? (
-        <p className="nl__done">You&apos;re in. Watch your inbox for the next drop.</p>
+        <p className="nl__done">You are on the list</p>
       ) : (
         <form className="nl__form" onSubmit={submit}>
           <input

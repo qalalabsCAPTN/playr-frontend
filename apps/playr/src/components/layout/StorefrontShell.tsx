@@ -7,9 +7,17 @@ import Header from '@/components/bluorng/Header';
 import CartDrawer from '@/components/bluorng/CartDrawer';
 import Footer from '@/components/bluorng/Footer';
 import SmoothScroll from '@/components/layout/SmoothScroll';
-import StarsBackground from '@/components/bluorng/StarsBackground';
+import type { PlayrSiteChrome } from '@/lib/cms/playr-cms';
 
-export function StorefrontShell({ children }: { children: React.ReactNode }) {
+export function StorefrontShell({
+  children,
+  chrome,
+  homeFields,
+}: {
+  children: React.ReactNode;
+  chrome?: PlayrSiteChrome;
+  homeFields?: Record<string, string>;
+}) {
   const pathname = usePathname();
   const isAdmin = pathname?.startsWith('/admin');
 
@@ -20,12 +28,11 @@ export function StorefrontShell({ children }: { children: React.ReactNode }) {
   return (
     <CartProvider>
       <SmoothScroll />
-      <StarsBackground />
-      <Header />
+      <Header cmsHeaderItems={chrome?.headerItems} cmsNavLabels={homeFields} />
       <div className="page-frame" />
       <main className="flex-1 relative z-[1]">{children}</main>
       <CartDrawer />
-      <Footer />
+      <Footer cmsFooterItems={chrome?.footerItems} cmsBrand={chrome?.brand} />
     </CartProvider>
   );
 }

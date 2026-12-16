@@ -1,7 +1,16 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import { getPlayrCmsPage, isPlayrPreviewRequest } from '@/lib/cms/playr-cms';
 
-export const metadata: Metadata = { title: 'Our Story' };
+export const revalidate = 60;
+
+export async function generateMetadata(): Promise<Metadata> {
+  const cms = await getPlayrCmsPage('about', false);
+  return {
+    title: cms.metaTitle || cms.title || 'Our Story',
+    ...(cms.metaDescription ? { description: cms.metaDescription } : {}),
+  };
+}
 
 const JOURNEY = [
   { year: '2021', title: 'The Inception', text: 'November 2021 marked the launch of playR Apparel, debuting as the Kitting & Clothing Partner for Bihar Cricket Association (BCA).' },
@@ -10,24 +19,34 @@ const JOURNEY = [
 ];
 
 const VALUES = [
-  { icon: '🤾', title: 'Player First', text: 'Equip the player with the right tools to excel in their field, prioritizing performance above all else.' },
-  { icon: '🎉', title: "Let's Play", text: 'Encourage a healthier, meaningful life through sports, making elite performance accessible to every aspiring athlete.' },
-  { icon: '🌐', title: 'Omni-Channel', text: 'Value-driven offerings and accessibility across markets, ensuring playR is where the athlete is.' },
+  { title: 'Player first', text: 'Kit that holds up in training and on match day.' },
+  { title: "Let's play", text: 'Cricket, training, and pickleball gear you can actually buy.' },
+  { title: 'Where you shop', text: 'Team stores, quick commerce, and playr.in.' },
 ];
 
 const PARTNERS = ['MI', 'CSK', 'RR', 'PBKS', 'KKR', 'GT', 'LSG', 'SRH', 'UP Yoddhas', 'Seattle Orcas'];
 
-export default function AboutPage() {
+export default async function AboutPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ preview?: string; token?: string }>;
+}) {
+  const isPreview = await isPlayrPreviewRequest(searchParams);
+  const cms = await getPlayrCmsPage('about', isPreview);
+  const f = cms.fields;
+
   return (
     <div className="page">
       <section className="page-hero">
-        <span className="page-hero__kicker">Luminous Performance</span>
-        <h1>Limitless<br />Performance</h1>
+        <span className="page-hero__kicker">{f['about.hero.eyebrow'] || 'Since 2021'}</span>
+        <h1>{f['about.hero.heading'] || <>Kit for cricket<br />and training</>}</h1>
         <p>
-          Designed for the elite, engineered for the athlete. We define the intersection of
-          technical innovation and modern athletic lifestyle.
+          {f['about.hero.description'] ||
+            'playR clothes players and teams. Clothing partner for Bihar Cricket Association, then merchandise partner for Chennai Super Kings and Rajasthan Royals.'}
         </p>
-        <Link href="/collections/all-products" className="pill pill--light">Explore the Core</Link>
+        <Link href={f['about.hero.href'] || '/collections/all-products'} className="pill pill--light">
+          {f['about.hero.cta'] || 'Shop the kit'}
+        </Link>
       </section>
 
       <section className="timeline">
@@ -43,23 +62,17 @@ export default function AboutPage() {
         ))}
       </section>
 
-      <div className="pgrid3" style={{ gridTemplateColumns: '1fr 1fr' }}>
+      <div className="split-2">
         <div className="infocard">
-          <span>👁</span>
           <h3>Vision</h3>
           <p>
-            To inspire and empower individuals to lead healthier, more meaningful lives through
-            sports, providing apparel, equipment, and accessories that enrich and enhance everyday
-            life.
+            Apparel, equipment, and accessories for people who play, on the pitch and in training.
           </p>
         </div>
         <div className="infocard">
-          <span>🚀</span>
           <h3>Mission</h3>
           <p>
-            To foster a global community that embraces an active lifestyle while staying true to
-            authenticity and innovation. Crafting value and performance-driven products that
-            seamlessly integrate comfort and style for the elite player.
+            Make that kit comfortable to play in, and stock it where athletes already shop.
           </p>
         </div>
       </div>
@@ -69,7 +82,6 @@ export default function AboutPage() {
         <div className="values__grid">
           {VALUES.map((v) => (
             <div key={v.title} className="infocard" style={{ background: 'var(--chip)' }}>
-              <span>{v.icon}</span>
               <h3>{v.title}</h3>
               <p>{v.text}</p>
             </div>
@@ -78,7 +90,7 @@ export default function AboutPage() {
       </section>
 
       <section className="partners-block">
-        <h2>Global Partners — Official Merchandise Suppliers</h2>
+        <h2>Teams we kit</h2>
         <div className="partners-row">
           {PARTNERS.map((p) => (
             <span key={p} className="partner-chip">{p}</span>
