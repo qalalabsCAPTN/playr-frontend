@@ -67,7 +67,7 @@ export default function LoginModal({ isOpen, onClose }: LoginModalProps) {
       }
 
       onClose();
-      router.push('/account');
+      router.push('/home');
       router.refresh();
     } catch {
       setError('Network error. Please try again.');
@@ -81,7 +81,7 @@ export default function LoginModal({ isOpen, onClose }: LoginModalProps) {
       <div className="lmodal" onClick={(e: MouseEvent) => e.stopPropagation()}>
         <button className="lmodal__close" onClick={onClose} aria-label="Close modal">&times;</button>
         <span className="lmodal__eyebrow">Member access</span>
-        <h2 className="lmodal__title">{tab === 'login' ? 'Welcome back' : 'Join playR'}</h2>
+        <h2 className="lmodal__title">{tab === 'login' ? 'Sign in' : 'Create account'}</h2>
         <p className="lmodal__sub">
           {tab === 'login' ? 'Sign in to bag, wishlist, rewards and checkout.' : 'Create an account to shop and earn XP.'}
         </p>
@@ -97,10 +97,15 @@ export default function LoginModal({ isOpen, onClose }: LoginModalProps) {
 
         <form className="lmodal__form" onSubmit={handleSubmit}>
           {tab === 'register' && (
-            <input type="text" required placeholder="Full name" value={name} onChange={(e) => setName(e.target.value)} />
+            <>
+              <label className="sr-only" htmlFor="modal-name">Full name</label>
+              <input id="modal-name" type="text" required placeholder="Full name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
+            </>
           )}
-          <input type="email" required placeholder="Email address" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <input type="password" required placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <label className="sr-only" htmlFor="modal-email">Email address</label>
+          <input id="modal-email" type="email" required placeholder="Email address" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <label className="sr-only" htmlFor="modal-password">Password</label>
+          <input id="modal-password" type="password" required placeholder="Password" autoComplete={tab === 'login' ? 'current-password' : 'new-password'} value={password} onChange={(e) => setPassword(e.target.value)} />
           {error && <p className="lmodal__error">{error}</p>}
           <button type="submit" className="lmodal__submit" disabled={isLoading}>
             {isLoading ? 'Please wait…' : tab === 'login' ? 'Sign in' : 'Continue'}

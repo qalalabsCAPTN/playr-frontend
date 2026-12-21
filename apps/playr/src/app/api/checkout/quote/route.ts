@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { quoteTotals, cartGstPercent } from '@/lib/commerce/totals';
+import { resolveCouponDiscount } from '@/lib/commerce/coupons';
 import { logEvent } from '@/lib/logger';
 
 export const runtime = 'nodejs';
@@ -19,7 +20,6 @@ export async function POST(req: Request) {
   try {
     const body = await req.json();
     const lines: QuoteLine[] = Array.isArray(body?.lines) ? body.lines : [];
-    const discount = Number(body?.discount) || 0;
     const country = String(body?.country || 'IN').toUpperCase();
     const gstin = body?.gstin ? String(body.gstin) : undefined;
 
@@ -33,6 +33,8 @@ export async function POST(req: Request) {
       return sum + price * qty;
     }, 0);
 
+    const coupon = await resolveCouponDiscount(body?.couponCode, mrpSubtotal);
+    const discount = coupon.discount;
     const taxPercent = cartGstPercent(
       lines.map((line) => ({
         amount: (Number(line.price) || 0) * Math.max(0, Math.floor(Number(line.quantity) || 0)),

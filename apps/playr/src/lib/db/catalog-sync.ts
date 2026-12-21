@@ -136,26 +136,28 @@ export async function syncShopifyCatalogToPlayr(limit = 100): Promise<{
 
       const { data: inv } = await admin
         .from('inventory')
-        .select('id')
+        .select('*')
         .eq('variant_id', variantId)
         .maybeSingle();
 
-      if (inv?.id) {
-        await admin
-          .from('inventory')
-          .update({
-            quantity: Math.max(0, v.available === false ? 0 : 25),
-            updated_at: new Date().toISOString(),
-          })
-          .eq('id', inv.id);
-      } else {
-        await admin.from('inventory').insert({
-          variant_id: variantId,
-          quantity: Math.max(0, v.available === false ? 0 : 25),
-          reserved_quantity: 0,
-          low_stock_threshold: 3,
-        });
+      if (v.available === false) {
+          if (inv) {
+            const q = admin.from('inventory').update({
+              quantity: 0,
+              updated_at: new Date().toISOString(),
+            });
+            if (inv.id) await q.eq('id', inv.id);
+            else await q.eq('variant_id', variantId);
+          } else {
+            await admin.from('inventory').insert({
+              variant_id: variantId,
+              quantity: 0,
+              reserved_quantity: 0,
+            });
+          }
       }
+      // Available + existing row: never overwrite real UniCommerce/on-hand counts.
+      // Available + no row: omit insert so checkout treats missing inventory as sellable.
       variantCount += 1;
     }
   }

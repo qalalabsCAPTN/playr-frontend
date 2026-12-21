@@ -22,14 +22,11 @@ export class NectarEventPublisher {
   }
 
   async emitPurchaseCompleted(payload: PurchaseCompletedPayload): Promise<void> {
-    try {
-      await this.client.post('/api/events/purchase.completed', payload);
-      console.log(`[NECTAR EVENT] purchase.completed emitted for order ${payload.orderId}`);
-    } catch (e) {
-      console.error(`[NECTAR EVENT ERROR] Failed to emit purchase.completed for order ${payload.orderId}`, e);
-      // In a real system we would implement retry logic or DLQ
-      // For now we don't throw to prevent breaking the UX if event ingestion is down
-    }
+    // PlayR production path is HMAC POST /v1/events via nectar_outbox.
+    // Never emit the unsigned legacy /api/events/purchase.completed contract.
+    console.info(
+      `[NECTAR] skip unsigned publisher for order ${payload.orderId} — use PlayR outbox`
+    );
   }
 }
 

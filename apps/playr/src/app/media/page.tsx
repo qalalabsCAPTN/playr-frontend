@@ -15,23 +15,18 @@ export default function MediaPage() {
   const { hero, media } = data;
 
   return (
-    <div className="bg-[#fdf9f0] min-h-screen text-on-surface">
+    <div className="quiet-page bg-[#fdf9f0] min-h-screen text-on-surface">
       {/* Hero Section */}
       <section className="px-margin-mobile md:px-margin-desktop py-12 max-w-container-max mx-auto">
-        <div className="relative w-full h-[500px] md:h-[700px] rounded-xl overflow-hidden group cursor-pointer bg-surface-container-highest">
-          {/* Placeholder for high impact image */}
-          <div className="absolute inset-0 bg-on-surface flex items-center justify-center">
-            <span className="material-symbols-outlined text-9xl text-surface-variant">newspaper</span>
-          </div>
-          
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex flex-col justify-end p-8 md:p-16">
+        <div className="rounded-xl overflow-hidden bg-[#16181d]">
+          <div className="flex flex-col justify-end p-8 md:p-12">
             {hero.badge && (
               <span className="bg-athletic-red text-white font-label-bold text-xs uppercase tracking-widest px-3 py-1 rounded-full w-fit mb-4">{hero.badge}</span>
             )}
             <h1 className="font-headline-xl text-3xl md:text-5xl text-white max-w-4xl mb-6">{hero.heading1}</h1>
             <div className="flex flex-col md:flex-row md:items-center gap-6">
               <p className="text-white/80 font-label-bold">{hero.description}</p>
-              <button className="bg-action-yellow text-on-surface font-label-bold uppercase px-8 py-3 rounded-full hover:scale-105 transition-transform active:scale-95 flex items-center gap-2 w-fit shadow-lg">
+              <button className="bg-white text-on-surface px-8 py-3 rounded-full flex items-center gap-2 w-fit" style={{ fontWeight: 500 }}>
                 {hero.primaryCta.label} <span className="material-symbols-outlined">arrow_forward</span>
               </button>
             </div>

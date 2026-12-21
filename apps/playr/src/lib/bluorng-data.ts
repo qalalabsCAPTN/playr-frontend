@@ -524,7 +524,7 @@ export function getCollectionProducts(handle: string): BluorngProduct[] {
 }
 
 export function formatPrice(n: number): string {
-  return 'RS. ' + n.toLocaleString('en-IN');
+  return '₹' + n.toLocaleString('en-IN');
 }
 
 export const stories = [

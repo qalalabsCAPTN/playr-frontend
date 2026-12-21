@@ -24,14 +24,25 @@ export default function CollectionView({ handle, products }: CollectionViewProps
     <div className="listing">
       <div className="listing__head">
         <h1 className="listing__title">{collectionTitle}</h1>
-        <button className="listing__adv" onClick={() => cart.showToast('Advance filters coming soon')}>
-          Advance Filters
+        <button
+          type="button"
+          className="listing__adv"
+          onClick={() => cart.showToast('Filters coming soon')}
+        >
+          Filters
         </button>
       </div>
 
-      <div className="chips">
+      <div className="chips" role="tablist" aria-label="Product types">
         {filterChips.map((c) => (
-          <button key={c} className={`chip ${chip === c ? 'active' : ''}`} onClick={() => setChip(c)}>
+          <button
+            key={c}
+            type="button"
+            role="tab"
+            aria-selected={chip === c}
+            className={`chip ${chip === c ? 'active' : ''}`}
+            onClick={() => setChip(c)}
+          >
             {c}
           </button>
         ))}
@@ -44,7 +55,7 @@ export default function CollectionView({ handle, products }: CollectionViewProps
       </Reveal>
 
       {items.length === 0 && (
-        <p style={{ padding: '40px 4px', color: '#757575', fontSize: 13 }}>No products in this filter yet.</p>
+        <p className="listing__empty">No products in this filter yet</p>
       )}
     </div>
   );

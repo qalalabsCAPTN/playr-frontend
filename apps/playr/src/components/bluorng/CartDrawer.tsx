@@ -12,8 +12,18 @@ export default function CartDrawer() {
 
   return (
     <>
-      <div className={`scrim ${cart.open ? 'open' : ''}`} onClick={() => cart.setOpen(false)} />
-      <aside className={`drawer ${cart.open ? 'open' : ''}`}>
+      <div
+        className={`scrim ${cart.open ? 'open' : ''}`}
+        onClick={() => cart.setOpen(false)}
+        hidden={!cart.open}
+        aria-hidden={!cart.open}
+      />
+      <aside
+        className={`drawer ${cart.open ? 'open' : ''}`}
+        aria-hidden={!cart.open}
+        aria-label="Bag"
+        {...(!cart.open ? { inert: true } : {})}
+      >
         <div className="drawer__head">
           <h3>Your bag ({cart.count})</h3>
           <button onClick={() => cart.setOpen(false)} aria-label="Close cart" style={{ fontSize: 22 }}>
@@ -24,7 +34,7 @@ export default function CartDrawer() {
         <div className="drawer__body">
           {cart.items.length === 0 ? (
             <div className="drawer__empty">
-              <h2>Your bag is empty!</h2>
+              <h2>Your bag is empty</h2>
               <p>Let&apos;s get started</p>
               <Link href="/collections/all-products" className="pill" onClick={() => cart.setOpen(false)}>
                 Shop now
@@ -51,9 +61,9 @@ export default function CartDrawer() {
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center' }}>
                     <div className="qty">
-                      <button onClick={() => cart.updateQty(line.key, -1)}>−</button>
+                      <button type="button" aria-label={`Decrease ${line.product.title}`} onClick={() => cart.updateQty(line.key, -1)}>−</button>
                       <span>{line.qty}</span>
-                      <button onClick={() => cart.updateQty(line.key, 1)}>+</button>
+                      <button type="button" aria-label={`Increase ${line.product.title}`} onClick={() => cart.updateQty(line.key, 1)}>+</button>
                     </div>
                     <button className="cartline__remove" onClick={() => cart.removeItem(line.key)}>
                       Remove

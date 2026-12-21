@@ -113,7 +113,7 @@ export function CheckoutProvider({ children }: { children: React.ReactNode }) {
             price: item.price,
             quantity: item.quantity,
           })),
-          discount,
+          couponCode: appliedCoupon,
           country: shipCountry,
         }),
       });
@@ -130,7 +130,7 @@ export function CheckoutProvider({ children }: { children: React.ReactNode }) {
     } catch {
       /* quote refresh is best-effort for UI; create re-quotes server-side */
     }
-  }, [cartItems, discount, shipCountry]);
+  }, [cartItems, appliedCoupon, shipCountry]);
 
   useEffect(() => {
     refreshQuote();
@@ -210,7 +210,7 @@ export function CheckoutProvider({ children }: { children: React.ReactNode }) {
         ? savedAddresses[parseInt(selectedAddressId.split('-')[1], 10)]
         : shippingAddress;
 
-    const method = paymentMethod === 'cod' ? 'cod' : 'easebuzz';
+    const method = 'easebuzz';
 
     try {
       const res = await fetch('/api/checkout/create', {
@@ -241,14 +241,8 @@ export function CheckoutProvider({ children }: { children: React.ReactNode }) {
 
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || 'Checkout failed');
+        setError(res.status === 401 ? 'Sign in to check out.' : data.error || 'Checkout failed');
         setIsProcessing(false);
-        return;
-      }
-
-      if (method === 'cod') {
-        clearCart();
-        router.push(data.payment?.redirectUrl || `/checkout/success?orderId=${data.displayId}`);
         return;
       }
 

@@ -20,7 +20,7 @@ export default function LoginPage() {
       const res = await signIn('credentials', { redirect: false, email, password });
       if (res?.error) setError('Invalid email or password.');
       else {
-        router.push('/account');
+        router.push('/');
         router.refresh();
       }
     } catch {
@@ -34,11 +34,13 @@ export default function LoginPage() {
     <div className="lmodal-overlay" style={{ position: 'relative', minHeight: '80vh', background: 'transparent', backdropFilter: 'none' }}>
       <div className="lmodal">
         <span className="lmodal__eyebrow">Member access</span>
-        <h1 className="lmodal__title">Welcome back</h1>
+        <h1 className="lmodal__title">Sign in</h1>
         <p className="lmodal__sub">Sign in to bag, wishlist, rewards and checkout.</p>
         <form className="lmodal__form" onSubmit={handleSubmit}>
-          <input type="email" required placeholder="Email address" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <input type="password" required placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <label className="sr-only" htmlFor="login-email">Email address</label>
+          <input id="login-email" type="email" required placeholder="Email address" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <label className="sr-only" htmlFor="login-password">Password</label>
+          <input id="login-password" type="password" required placeholder="Password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
           {error && <p className="lmodal__error">{error}</p>}
           <button type="submit" className="lmodal__submit" disabled={isLoading}>
             {isLoading ? 'Please wait…' : 'Sign in'}

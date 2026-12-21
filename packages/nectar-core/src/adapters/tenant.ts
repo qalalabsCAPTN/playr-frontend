@@ -5,7 +5,7 @@ export class NectarTenantClient {
   private maxRetries: number = 3;
 
   constructor(options?: { baseUrl?: string; brandId?: string }) {
-    this.baseUrl = options?.baseUrl || process.env.NEXT_PUBLIC_NECTAR_API_URL || 'https://api.nectar.local';
+    this.baseUrl = options?.baseUrl || process.env.NEXT_PUBLIC_NECTAR_API_URL || process.env.NECTAR_API_URL || '';
     this.brandId = options?.brandId || process.env.NEXT_PUBLIC_BRAND_ID || 'playr';
   }
 
@@ -37,6 +37,9 @@ export class NectarTenantClient {
   }
 
   async fetch(endpoint: string, options: RequestInit = {}): Promise<Response> {
+    if (!this.baseUrl) {
+      throw new Error('NECTAR API URL not configured');
+    }
     const headers = new Headers(options.headers || {});
     headers.set('x-brand-id', this.brandId);
     

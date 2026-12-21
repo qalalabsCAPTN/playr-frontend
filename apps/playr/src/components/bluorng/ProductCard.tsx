@@ -48,7 +48,11 @@ export default function ProductCard({ product, gallery = true }: ProductCardProp
   };
 
   return (
-    <Link href={`/products/${product.handle}`} className="card">
+    <Link
+      href={`/products/${product.handle}`}
+      className="card"
+      aria-label={`${product.title}, ${formatPrice(product.price)}${product.soldOut ? ', sold out' : onSale ? ', sale' : ''}`}
+    >
       <div className="card__media">
         {imgs.map((src, i) => (
           <img key={src} src={src} alt={product.title} loading="lazy" className={i === idx ? 'active' : ''} />
@@ -79,14 +83,14 @@ export default function ProductCard({ product, gallery = true }: ProductCardProp
       </div>
 
       <div className="card__info">
-        <div>
+        <div className="card__meta">
           <h3 className="card__title">{product.title}</h3>
           <div className="card__price">
             {onSale && product.compareAt && <s>{formatPrice(product.compareAt)}</s>}
-            <span>{formatPrice(product.price)}</span>
+            <span className="card__price-now">{formatPrice(product.price)}</span>
           </div>
         </div>
-        <button className="card__add" onClick={quickAdd} aria-label="Quick add">
+        <button type="button" className="card__add" onClick={quickAdd} aria-label="Quick add">
           +
         </button>
       </div>

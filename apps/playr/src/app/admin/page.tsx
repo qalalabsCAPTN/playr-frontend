@@ -389,13 +389,41 @@ export default function AdminDashboardPage() {
 
   const adminCanvasRef = React.useRef<HTMLCanvasElement>(null);
 
+  const [adminAllowed, setAdminAllowed] = useState<boolean | null>(null)
+
   useEffect(() => {
-    // Session authorization check
+    // Session + server-side admin role check (JWT never elevates)
     if (status === 'unauthenticated') {
       router.push('/login')
-    } else if (status === 'authenticated') {
-      loadAdminData();
-      loadCmsContent(cmsPage);
+      return
+    }
+    if (status !== 'authenticated') return
+
+    let cancelled = false
+    ;(async () => {
+      try {
+        const res = await fetch('/api/admin/me')
+        if (!res.ok) {
+          if (!cancelled) {
+            setAdminAllowed(false)
+            router.push('/')
+          }
+          return
+        }
+        if (!cancelled) {
+          setAdminAllowed(true)
+          loadAdminData()
+          loadCmsContent(cmsPage)
+        }
+      } catch {
+        if (!cancelled) {
+          setAdminAllowed(false)
+          router.push('/')
+        }
+      }
+    })()
+    return () => {
+      cancelled = true
     }
   }, [status, cmsPage, router])
 
@@ -511,10 +539,18 @@ export default function AdminDashboardPage() {
     }
   };
 
-  if (status === 'loading') {
+  if (status === 'loading' || adminAllowed === null) {
+    return (
+      <div className="admin-shell min-h-screen bg-zinc-950 text-white flex items-center justify-center">
+        <div className="text-lg text-zinc-400">Loading</div>
+      </div>
+    )
+  }
+
+  if (adminAllowed === false) {
     return (
       <div className="min-h-screen bg-zinc-950 text-white flex items-center justify-center">
-        <div className="animate-pulse text-lg tracking-widest font-black uppercase text-zinc-400">Loading Management System...</div>
+        <div className="admin-shell text-lg text-zinc-400">Access denied</div>
       </div>
     )
   }
@@ -722,7 +758,7 @@ export default function AdminDashboardPage() {
         body: JSON.stringify({ ...cmsContent, status })
       });
       if (res.ok) {
-        alert(`CMS content saved as ${status} successfully!`);
+        alert(`CMS content saved as ${status}`);
       }
     } catch (e) {
       console.error(e);
@@ -730,7 +766,7 @@ export default function AdminDashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-white flex flex-col md:flex-row pt-16">
+    <div className="admin-shell min-h-screen bg-zinc-950 text-white flex flex-col md:flex-row pt-16">
       
       {/* Sidebar Navigation */}
       <aside className="w-full md:w-64 bg-zinc-900 border-r border-zinc-800 shrink-0 p-6 flex flex-col gap-6">

@@ -1,40 +1,56 @@
-# Environment Configuration Documentation
+# PlayR Environment Configuration
 
-This outlines the deployment configuration validated against the NECTAR BFF (Backend-for-Frontend) architecture and multi-brand strategy.
+Canonical identity: `platform = playr`, `brandId = playr`, `NEXT_PUBLIC_BRAND_ID=playr`.
 
-## 1. NECTAR Multi-Brand Strategy
-| Variable | Scope | Required | Purpose |
-| :--- | :--- | :--- | :--- |
-| `NEXT_PUBLIC_TENANT_ID` | Client & Server | **Yes** | Identifies the active brand context (e.g., `playr`) across the multi-brand ecosystem. Required by the BFF to fetch correct styles, catalogs, and tenant configurations. |
+Do **not** use `playr-game`, `playr-club`, or `streetplayr` for PlayR.
 
-## 2. Client-Safe (NEXT_PUBLIC)
-Variables safely exposed to the browser to initialize frontend SDKs and communicate with the BFF.
+Secrets stay server-side. Prefer GCP Secret Manager names with `playr-` prefix (see `deploy/README.md`). Template: `.env.example`.
 
-| Variable | Scope | Required | Purpose |
-| :--- | :--- | :--- | :--- |
-| `NEXT_PUBLIC_NECTAR_BFF_URL` | Client | **Yes** | The Next.js BFF endpoint. Client components route requests here instead of directly hitting internal microservices. |
-| `NEXT_PUBLIC_RAZORPAY_KEY` | Client | **Yes** | Required by Razorpay JS SDK to initialize client-side payment modals. |
-| `NEXT_PUBLIC_CCAVENUE_KEY` | Client | **Yes** | Required by CCAvenue SDK for client-side payment forms. |
-| `NEXT_PUBLIC_ANALYTICS_WRITE_KEY` | Client | **Yes** | Required by the analytics script to directly emit client-side telemetry. |
-| `NEXT_PUBLIC_AUTH_DOMAIN` | Client | **Yes** | Domain for client-side SSO redirects. |
-| `NEXT_PUBLIC_AUTH_CLIENT_ID` | Client | **Yes** | Public identifier for the tenant's auth integration. |
+## Configuration matrix
 
-## 3. Server-Only Core Microservices
-These variables must **NEVER** use the `NEXT_PUBLIC_` prefix. They dictate how the Next.js BFF communicates with the internal NECTAR microservices.
+| Variable | Purpose | Required | Scope | Secret Manager | Feature | Validation |
+|----------|---------|----------|-------|----------------|---------|------------|
+| `NEXT_PUBLIC_BRAND_ID` | Brand id | Yes (`playr`) | Public | — | Catalog, orders, NECTAR | `/api/health` |
+| `NEXT_PUBLIC_SITE_URL` | Canonical URL | Yes (prod) | Public | — | Auth redirects, emails, SEO | https, not localhost in prod |
+| `AUTH_SECRET` | NextAuth JWT | Yes | Server | `playr-auth-secret` | Auth | presence |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase URL | Yes | Public | — | DB/Auth | presence |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Anon key | Yes | Public | — | Client auth | presence |
+| `SUPABASE_SERVICE_ROLE_KEY` | Service role | Yes | Server | `playr-supabase-service-role` | Checkout, webhooks | presence |
+| `DATABASE_URL` | Postgres (migrations) | For apply scripts | Server | optional | Migrations | script exit 2 if missing |
+| `EASEBUZZ_MERCHANT_KEY` | Merchant key | Yes (payments) | Server | `playr-easebuzz-key` | Checkout | presence |
+| `EASEBUZZ_SALT` | Hash salt | Yes (payments) | Server | `playr-easebuzz-salt` | Checkout/webhooks | hash verify |
+| `EASEBUZZ_ENV` | `test`\|`prod` | Yes | Server | — | Gateway host | enum |
+| `CRON_SECRET` | Cron bearer | Yes (schedulers) | Server | `playr-cron-secret` | Cron jobs | 401 without |
+| `NECTAR_CORE_API_URL` | Core API base (preferred) | For loyalty | Server | — | Outbox / identity | POST `/api/events` → 202 JSON |
+| `NECTAR_API_URL` | Legacy API base | Fallback if CORE unset | Server | — | Outbox flush | same contract |
+| `NECTAR_SIGNING_SECRET` | HMAC secret | For loyalty | Server | `playr-nectar-signing` | Outbox | HMAC tests |
+| `UNICOMMERCE_*` | Uniware API (SOAP) | Optional (site works without) | Server | `playr-uniware-*` | Sync/fulfillment | `isUnicommerceLiveConfigured` |
+| `UNICOMMERCE_CHANNEL_*` | Channel connector | For inventory push | Server | `playr-uniware-channel*` | `/authToken`, `/updateInventory` (+ `/api/channel/*`) | dedicated user/pass/HMAC |
+| `UNICOMMERCE_WEBHOOK_SECRET` | Status webhook HMAC | For ship/deliver events | Server | `playr-uniware-webhook` | `/api/webhooks/unicommerce` | presence |
+| `DEMO_INVENTORY_MODE` | Demo guard | Prod: `false` | Server | — | Uniware | health INVALID if true |
+| `SMTP_*` / `TRANSACTIONAL_FROM_EMAIL` | Mail | For transactional email | Server | `playr-smtp-password` | Order emails | presence |
+| `SENTRY_DSN` | Error monitoring | Optional | Server | `playr-sentry-dsn` | Observability | presence |
+| `ADMIN_EMAILS` | Admin allowlist | For admin bootstrap | Server | — | Admin RBAC | `/api/admin/me` |
+| `GOOGLE_CLIENT_*` / `FACEBOOK_CLIENT_*` | OAuth | Optional | Server | — | Social login | providers gated |
+| `SHIPPING_*` / `GST_*` | Commerce rules | Optional (defaults) | Server | — | Totals | unit tests |
 
-| Variable | Scope | Required | Purpose |
-| :--- | :--- | :--- | :--- |
-| `NECTAR_CORE_API_URL` | Server | **Yes** | Internal endpoint for the primary commerce engine (cart, checkout, catalog). |
-| `WALLET_API_URL` | Server | **Yes** | Internal endpoint for Wallet queries and transactions. |
-| `REWARDS_API_URL` | Server | **Yes** | Internal endpoint for Rewards points and tiers. |
-| `LOGISTICS_API_URL` | Server | **Yes** | Internal endpoint for order tracking milestones. |
-| `CMS_GRAPHQL_ENDPOINT` | Server | **Yes** | Internal endpoint for fetching headless CMS content. |
+## Preflight
 
-## 4. Server-Only Secrets
-Secure keys and tokens that must be kept strictly server-side.
+1. Copy `.env.example` → `.env.local` (local only).
+2. `pnpm --filter playr dev` — instrumentation runs `validateEnvironment`.
+3. `GET /api/health` — `productionReady` is true only when launch-critical vars are set (never forced).
+4. Apply migrations `00003` + `00004` with `DATABASE_URL` (see `scripts/apply-*-migration.cjs`).
 
-| Variable | Scope | Required | Purpose |
-| :--- | :--- | :--- | :--- |
-| `AUTH_SECRET` | Server | **Yes** | Used to sign and encrypt session cookies on the server. |
-| `CCAVENUE_ACCESS_CODE` | Server | **Yes** | Server-side secure handshakes for CCAvenue transactions. |
-| `CMS_PREVIEW_TOKEN` | Server | Optional | Bypasses draft status for unpublished CMS content. |
+## Dev vs production
+
+| Concern | Development | Production |
+|---------|-------------|------------|
+| `EASEBUZZ_ENV` | `test` | `prod` |
+| `DEMO_INVENTORY_MODE` | may be `true` | must be `false` |
+| `NEXT_PUBLIC_SITE_URL` | localhost OK | https production host |
+| OTP | in-memory + `devCode` | requires SMS provider env |
+| Razorpay | disabled (410) | disabled |
+
+## Not part of current storefront UI
+
+Google AI try-on and Google Sheets notify-me are **not implemented** in this app. Optional env keys are documented in `.env.example` only for future use — do not treat as launch blockers.

@@ -55,7 +55,7 @@ export function getUnicommerceConfig(): UnicommerceConfig {
   const isDemoMode = process.env.DEMO_INVENTORY_MODE === 'true';
 
   const apiUrl = normalizeUnicommerceApiUrl(process.env.UNICOMMERCE_API_URL);
-  const clientId = process.env.UNICOMMERCE_CLIENT_ID || 'my-trusted-client';
+  const clientId = process.env.UNICOMMERCE_CLIENT_ID || '';
   const username = process.env.UNICOMMERCE_USERNAME || '';
   const password = process.env.UNICOMMERCE_PASSWORD || '';
   const facilityCode = process.env.UNICOMMERCE_FACILITY_CODE || '';

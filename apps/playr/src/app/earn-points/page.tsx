@@ -36,23 +36,14 @@ export default function EarnPointsPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[#f8f6f0] dark:bg-[#14120e] text-[#1c1a16] dark:text-[#f4f4f4] pt-24 pb-20 px-4 sm:px-6 lg:px-8 transition-colors duration-300">
-      {/* Floating 0 Points Badge at Bottom Left */}
-      <div className="fixed bottom-5 left-5 z-40">
-        <div className="flex items-center gap-2 bg-[#1c1a16] text-white px-3.5 py-2 rounded-full shadow-2xl border border-white/20 text-xs font-bold tracking-wide">
-          <div className="w-4 h-4 rounded-full bg-amber-400 text-[#1c1a16] flex items-center justify-center font-black text-[9px]">
-            ⚡
-          </div>
-          <span>0 Points</span>
-        </div>
-      </div>
+    <main className="quiet-page min-h-screen bg-[#f8f6f0] dark:bg-[#14120e] text-[#1c1a16] dark:text-[#f4f4f4] pt-24 pb-20 px-4 sm:px-6 lg:px-8">
 
       <div className="max-w-5xl mx-auto space-y-16">
         {/* Top Header */}
         <section className="space-y-4">
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">Your playR Reward</h1>
           <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-400">
-            Earn Points with every purchase and redeem them for discounts!
+            Points from purchases, reviews, and referrals. Redeem them on a later order.
           </p>
           <div>
             <button className="px-4 py-1.5 text-xs font-bold rounded-full bg-neutral-200 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200 hover:bg-neutral-300 dark:hover:bg-neutral-700 transition-colors">

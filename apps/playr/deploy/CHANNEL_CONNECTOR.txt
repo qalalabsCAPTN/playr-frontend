@@ -1,0 +1,21 @@
+Worker (canonical):
+  https://playr-custom-website-288795465464.asia-south1.run.app
+GCP project: playr-custom-website
+Cloud Run service: playr-custom-website
+
+UNICOMMERCE_CHANNEL_USERNAME=playr-channel
+
+Secrets in project playr-custom-website:
+  UNICOMMERCE_CHANNEL_PASSWORD
+  UNICOMMERCE_CHANNEL_SECRET
+  UNICOMMERCE_WEBHOOK_SECRET
+  CRON_SECRET
+  AUTH_SECRET
+
+Fetch channel password for Uniware admin paste:
+  gcloud secrets versions access latest --secret=UNICOMMERCE_CHANNEL_PASSWORD --project=playr-custom-website
+
+Uniware channel callbacks:
+  https://playr-custom-website-288795465464.asia-south1.run.app/authToken
+  https://playr-custom-website-288795465464.asia-south1.run.app/updateInventory
+  https://playr-custom-website-288795465464.asia-south1.run.app/api/webhooks/unicommerce

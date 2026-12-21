@@ -4,9 +4,9 @@ import { FormEvent, useState } from 'react';
 import { useCart } from '@/components/bluorng/CartContext';
 
 const OFFERS = [
-  { icon: '👕', title: 'Custom Teamwear', text: 'Fully customized jerseys, training gear, and travel kits engineered with our AERODRY technology for your specific squad.' },
-  { icon: '📦', title: 'Bulk Equipment', text: 'Wholesale pricing on official cricket, pickleball, and fitness equipment for academies and corporate tournaments.' },
-  { icon: '🏢', title: 'Corporate Gifting', text: 'Premium co-branded merchandise perfect for employee wellness initiatives, client gifts, and event giveaways.' },
+  { title: 'Custom teamwear', text: 'Jerseys, training gear, and travel kits cut for a squad, including AERODRY fabric.' },
+  { title: 'Bulk equipment', text: 'Wholesale cricket, pickleball, and fitness equipment for academies and company tournaments.' },
+  { title: 'Corporate gifting', text: 'Co-branded kit for staff, clients, and event giveaways.' },
 ];
 
 export default function B2BPage() {
@@ -43,19 +43,17 @@ export default function B2BPage() {
   return (
     <div className="page">
       <section className="page-hero">
-        <span className="page-hero__kicker">Corporate & Bulk</span>
-        <h1>Equip Your Team</h1>
+        <span className="page-hero__kicker">Teams and bulk</span>
+        <h1>Kit for a squad</h1>
         <p>
-          From professional sporting franchises to corporate wellness programs, playR delivers
-          high-performance teamwear and bulk equipment at scale.
+          Teamwear and bulk equipment for franchises, academies, and company orders.
         </p>
-        <a href="#inquiry" className="pill pill--light">Request Catalogue</a>
+        <a href="#inquiry" className="pill pill--light">Request a catalogue</a>
       </section>
 
       <div className="pgrid3">
         {OFFERS.map((o) => (
           <div key={o.title} className="infocard">
-            <span>{o.icon}</span>
             <h3>{o.title}</h3>
             <p>{o.text}</p>
           </div>
@@ -66,8 +64,8 @@ export default function B2BPage() {
         <h2>Corporate Inquiry</h2>
         <p>Fill out the form below to download our B2B catalogue and receive a custom quote.</p>
         {sent ? (
-          <p style={{ fontSize: 14, fontWeight: 600, color: '#10b981' }}>
-            Thanks — your inquiry is in. The playR B2B team will contact you with the catalogue and a custom quote.
+          <p style={{ fontSize: 14, fontWeight: 500 }}>
+            Inquiry received. The playR team will send the catalogue and a quote.
           </p>
         ) : (
           <form onSubmit={submit}>

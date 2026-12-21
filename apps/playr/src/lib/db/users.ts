@@ -10,6 +10,21 @@ export function isUuid(value: string | null | undefined): boolean {
   return Boolean(value && UUID_RE.test(value));
 }
 
+/** Link only when Core has no playr externalId yet — never blocks auth. */
+function scheduleNectarIdentityLink(params: {
+  playrUserId: string;
+  email: string;
+  displayName?: string | null;
+}): void {
+  void import('@/lib/nectar/identity')
+    .then(async ({ resolveNectarUserIdByPlayrId, linkPlayrIdentityToNectar }) => {
+      const existing = await resolveNectarUserIdByPlayrId(params.playrUserId);
+      if (existing) return;
+      await linkPlayrIdentityToNectar(params);
+    })
+    .catch(() => undefined);
+}
+
 /**
  * Resolve a PlayR storefront identity to a Supabase auth/profile UUID.
  * Creates the auth user if missing (service role). Role is always member/customer.
@@ -32,6 +47,11 @@ export async function ensurePlayrCustomer(params: {
       .eq('id', params.sessionUserId)
       .maybeSingle();
     if (byId?.id) {
+      scheduleNectarIdentityLink({
+        playrUserId: byId.id,
+        email: byId.email || email,
+        displayName: params.name,
+      });
       return { id: byId.id, email: byId.email || email, created: false };
     }
   }
@@ -42,6 +62,11 @@ export async function ensurePlayrCustomer(params: {
     .ilike('email', email)
     .maybeSingle();
   if (byEmail?.id) {
+    scheduleNectarIdentityLink({
+      playrUserId: byEmail.id,
+      email: byEmail.email || email,
+      displayName: params.name,
+    });
     return { id: byEmail.id, email: byEmail.email || email, created: false };
   }
 
@@ -67,15 +92,21 @@ export async function ensurePlayrCustomer(params: {
     throw new Error(error?.message || 'Failed to create customer');
   }
 
-  // Lock privileged profile fields after trigger seed.
+  // Lock privileged profile fields after trigger seed (schema: member|admin|super_admin).
   await admin
     .from('profiles')
     .update({
-      role: 'customer',
+      role: 'member',
       full_name: params.name || email.split('@')[0],
       updated_at: new Date().toISOString(),
     })
     .eq('id', created.user.id);
+
+  scheduleNectarIdentityLink({
+    playrUserId: created.user.id,
+    email,
+    displayName: params.name,
+  });
 
   return { id: created.user.id, email, created: true };
 }
@@ -84,13 +115,17 @@ export async function authenticatePlayrEmailPassword(email: string, password: st
   const admin = createAdminClient();
   const normalized = email.trim().toLowerCase();
 
-  // Prefer Supabase Auth when available.
-  const anonUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (anonUrl && anonKey) {
-    const { createClient } = await import('@supabase/supabase-js');
-    const browserish = createClient(anonUrl, anonKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
+  // Prefer GCR GoTrue / Supabase Auth when available.
+  const { createGcrCompatClient, resolveGcrAnonKey, resolveGcrAuthUrl, resolveGcrRestUrl } = await import(
+    '@/lib/supabase/gcr-client'
+  );
+  const restUrl = resolveGcrRestUrl();
+  const authUrl = resolveGcrAuthUrl() || restUrl;
+  const anonKey = resolveGcrAnonKey();
+  if (restUrl && authUrl && anonKey) {
+    const browserish = createGcrCompatClient(restUrl, authUrl, anonKey, {
+      persistSession: false,
+      autoRefreshToken: false,
     });
     const { data, error } = await browserish.auth.signInWithPassword({
       email: normalized,
@@ -102,10 +137,18 @@ export async function authenticatePlayrEmailPassword(email: string, password: st
         .select('id, email, full_name, role')
         .eq('id', data.user.id)
         .maybeSingle();
+      const email = profile?.email || data.user.email || normalized;
+      const name =
+        profile?.full_name || data.user.user_metadata?.full_name || normalized;
+      scheduleNectarIdentityLink({
+        playrUserId: data.user.id,
+        email,
+        displayName: name,
+      });
       return {
         id: data.user.id,
-        email: profile?.email || data.user.email || normalized,
-        name: profile?.full_name || data.user.user_metadata?.full_name || normalized,
+        email,
+        name,
         role: 'member' as const,
       };
     }
@@ -135,4 +178,51 @@ export async function authenticatePlayrEmailPassword(email: string, password: st
   }
 
   return null;
+}
+
+/** Storefront profile for a Supabase customer when the legacy JSON user store has no row. */
+export async function getPlayrProfileView(userId: string) {
+  const admin = createAdminClient();
+  const { data } = await admin
+    .from('profiles')
+    .select('id, email, full_name, created_at')
+    .eq('id', userId)
+    .maybeSingle();
+  if (!data?.id) return null;
+  const parts = String(data.full_name || data.email || 'Member').trim().split(/\s+/);
+  const created = data.created_at ? new Date(data.created_at) : new Date();
+  const email = (data.email as string) || '';
+
+  let xp = 0;
+  let walletBalance = 0;
+  let rewardsPoints = 0;
+  let tier: 'bronze' | 'silver' | 'gold' | 'elite' = 'bronze';
+  try {
+    const { readNectarLoyaltyForPlayrUser } = await import('@/lib/nectar/loyalty-read');
+    const loyalty = await readNectarLoyaltyForPlayrUser({
+      playrUserId: data.id as string,
+      email,
+      displayName: data.full_name as string | null,
+    });
+    xp = loyalty.xp;
+    walletBalance = loyalty.loyaltyCoins;
+    rewardsPoints = loyalty.loyaltyCoins;
+    tier = loyalty.tier;
+  } catch {
+    /* Core outage — zeros are fine for storefront */
+  }
+
+  return {
+    id: data.id as string,
+    firstName: parts[0] || 'Member',
+    lastName: parts.slice(1).join(' '),
+    email,
+    phone: '',
+    memberSince: Number.isNaN(created.getFullYear()) ? new Date().getFullYear() : created.getFullYear(),
+    xp,
+    walletBalance,
+    rewardsPoints,
+    tier,
+    addresses: [] as Array<{ id: string; label: string; address: string }>,
+  };
 }

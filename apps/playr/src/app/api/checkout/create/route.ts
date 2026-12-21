@@ -11,6 +11,8 @@ import {
   reserveLinesForCheckout,
 } from '@/lib/db/cart';
 import { quoteTotals, cartGstPercent } from '@/lib/commerce/totals';
+import { resolveCouponDiscount } from '@/lib/commerce/coupons';
+import { getPublicSiteUrl } from '@/lib/site-url';
 import {
   assertEasebuzzLiveAllowed,
   getEasebuzzCredentials,
@@ -46,9 +48,8 @@ export async function POST(req: Request) {
   try {
     const body = await req.json();
     const items = Array.isArray(body?.items) ? body.items : [];
-    const discount = Math.max(0, Number(body?.discount) || 0);
     const country = String(body?.shippingAddress?.country || body?.country || 'IN').toUpperCase();
-    const paymentMethod = String(body?.paymentMethod || 'easebuzz');
+    const paymentMethod = String(body?.paymentMethod || 'easebuzz').toLowerCase();
     const phone = String(body?.shippingAddress?.phone || body?.phone || '9999999999');
     const firstName = String(
       body?.shippingAddress?.firstName || session.user.name?.split(' ')[0] || 'Customer'
@@ -56,6 +57,13 @@ export async function POST(req: Request) {
 
     if (!items.length) {
       return NextResponse.json({ error: 'Cart is empty' }, { status: 400 });
+    }
+
+    if (paymentMethod !== 'easebuzz') {
+      return NextResponse.json(
+        { error: 'Easebuzz is the only supported payment gateway' },
+        { status: 400 }
+      );
     }
 
     // Reject client-supplied money fields
@@ -87,6 +95,8 @@ export async function POST(req: Request) {
     }
 
     const mrpSubtotal = resolved.reduce((sum, line) => sum + line.price * line.quantity, 0);
+    const coupon = await resolveCouponDiscount(body?.couponCode, mrpSubtotal);
+    const discount = coupon.discount;
     const taxPercent = cartGstPercent(
       resolved.map((line) => ({
         amount: line.price * line.quantity,
@@ -166,16 +176,6 @@ export async function POST(req: Request) {
       txnid,
     });
 
-    if (paymentMethod === 'cod') {
-      return NextResponse.json({
-        orderId,
-        displayId,
-        totals,
-        isFirstOrder,
-        payment: { method: 'cod', redirectUrl: `/checkout/success?orderId=${displayId}` },
-      });
-    }
-
     const creds = getEasebuzzCredentials();
     if (!creds) {
       logEvent('error', 'checkout.easebuzz_unconfigured', { orderId });
@@ -196,7 +196,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: liveBlock }, { status: 403 });
     }
 
-    const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3001').replace(/\/$/, '');
+    const site = getPublicSiteUrl();
+    if (!site.url) {
+      return NextResponse.json({ error: site.error, orderId, displayId, totals }, { status: 503 });
+    }
+    const siteUrl = site.url;
     const amount = totals.grandTotal.toFixed(1);
 
     const initiated = await initiatePayment(creds, {

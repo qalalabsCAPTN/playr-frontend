@@ -8,5 +8,14 @@ export async function register() {
       console.error(err);
       throw err;
     }
+    const dsn = process.env.SENTRY_DSN || process.env.NEXT_PUBLIC_SENTRY_DSN;
+    if (dsn) {
+      const Sentry = await import('@sentry/nextjs');
+      Sentry.init({
+        dsn,
+        tracesSampleRate: 0.1,
+        sendDefaultPii: false,
+      });
+    }
   }
 }

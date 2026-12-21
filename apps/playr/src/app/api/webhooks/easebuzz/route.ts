@@ -5,13 +5,16 @@ import {
   getPlayrOrderByPaymentIntent,
   markPlayrOrderPaid,
   enqueueNectarPurchase,
+  scheduleNectarOutboxFlush,
   countPaidOrdersForCustomer,
 } from '@/lib/db/orders';
 import { convertReservationsForOrder } from '@/lib/db/cart';
 import { isUnicommerceLiveConfigured, createSaleOrder } from '@/integrations/unicommerce';
-import { sendOrderConfirmationEmail } from '@/lib/email/smtp';
+import { sendOrderConfirmationEmail, sendPaymentFailedEmail } from '@/lib/email/smtp';
 import { logEvent } from '@/lib/logger';
 import * as Sentry from '@/lib/observability/sentry';
+import { getPublicSiteUrl } from '@/lib/site-url';
+import { createAdminClient } from '@/lib/supabase/admin';
 
 export const runtime = 'nodejs';
 
@@ -64,7 +67,10 @@ async function fulfillPaidOrder(order: Record<string, unknown>, easepayId?: stri
     userId: userId || null,
     orderTotal: Number(result.order.grand_total) || 0,
     isFirstOrder,
+    email: String(notes.email || '') || null,
   });
+  // Async Core API delivery — durable via nectar_outbox / order notes; cron retries.
+  scheduleNectarOutboxFlush(10);
 
   if (isUnicommerceLiveConfigured()) {
     try {
@@ -132,8 +138,51 @@ async function fulfillPaidOrder(order: Record<string, unknown>, easepayId?: stri
   return result.order;
 }
 
+async function recordPaymentEvent(data: Record<string, string>, orderId?: string) {
+  const txnid = data.txnid || '';
+  const amount = Number.parseFloat(data.amount || '0') || null;
+  const status = data.status || 'unknown';
+  try {
+    const admin = createAdminClient();
+    // Prefer PlayR-specific table (migration 00004) — txnid unique.
+    const playrRow = {
+      txnid,
+      order_id: orderId || null,
+      provider: 'easebuzz',
+      status,
+      amount,
+      raw: data,
+    };
+    const primary = await admin.from('playr_payment_events').upsert(playrRow, { onConflict: 'txnid' });
+    if (!primary.error) return;
+
+    // Live shared DB may still have Stripe-shaped payment_events (no txnid column).
+    // Use stripe_event_id as durable idempotency key until 00004 is applied.
+    const legacy = await admin.from('payment_events').upsert(
+      {
+        order_id: orderId || null,
+        event_type: `easebuzz.${status}`,
+        stripe_event_id: txnid ? `easebuzz:${txnid}` : `easebuzz:${Date.now()}`,
+        payload: data,
+      },
+      { onConflict: 'stripe_event_id' }
+    );
+    if (legacy.error) {
+      logEvent('warn', 'easebuzz.payment_event_persist_failed', {
+        error: legacy.error.message,
+      });
+    }
+  } catch {
+    /* order payment_status remains the SoT */
+  }
+}
+
 async function handleEasebuzzCallback(data: Record<string, string>): Promise<NextResponse> {
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3001').replace(/\/$/, '');
+  const site = getPublicSiteUrl();
+  if (!site.url) {
+    return NextResponse.json({ error: site.error }, { status: 500 });
+  }
+  const siteUrl = site.url;
   const salt = process.env.EASEBUZZ_SALT;
 
   if (!salt) {
@@ -193,9 +242,21 @@ async function handleEasebuzzCallback(data: Record<string, string>): Promise<Nex
     );
   }
 
+  await recordPaymentEvent(data, String(order.id));
+
   if (eventType === 'payment_intent.succeeded') {
     await fulfillPaidOrder(order, data.easepayid);
     return NextResponse.redirect(`${siteUrl}/checkout/success?orderId=${displayId}`);
+  }
+
+  const notes = safeParseNotes(order.notes);
+  const email = String(notes.email || '');
+  if (email) {
+    try {
+      await sendPaymentFailedEmail({ to: email, orderNumber: displayId });
+    } catch {
+      /* non-blocking */
+    }
   }
 
   if (eventType === 'payment_intent.canceled') {

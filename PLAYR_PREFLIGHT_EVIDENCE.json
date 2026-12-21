@@ -1,0 +1,74 @@
+{
+  "timestamp": "2026-10-14T23:37:17.813Z",
+  "brand": "playr",
+  "env": {
+    "AUTH_SECRET": "SET",
+    "NEXT_PUBLIC_SITE_URL": "SET",
+    "NEXT_PUBLIC_SUPABASE_URL": "SET",
+    "SUPABASE_SERVICE_ROLE_KEY": "SET",
+    "DATABASE_URL": "MISSING",
+    "SUPABASE_DB_URL": "MISSING",
+    "EASEBUZZ_MERCHANT_KEY": "MISSING",
+    "EASEBUZZ_SALT": "MISSING",
+    "EASEBUZZ_ENV": "SET",
+    "NECTAR_API_URL": "MISSING",
+    "NECTAR_SIGNING_SECRET": "SET",
+    "PLATFORM_TOKEN_PLAYR": "MISSING",
+    "UNICOMMERCE_API_URL": "MISSING",
+    "UNICOMMERCE_CHANNEL_CODE": "MISSING",
+    "SMTP_HOST": "SET",
+    "SENTRY_DSN": "MISSING",
+    "CRON_SECRET": "SET",
+    "DEMO_INVENTORY_MODE": "SET"
+  },
+  "schema": {
+    "nectar_outbox": {
+      "status": 404,
+      "code": "PGRST205",
+      "snippet": "{\"code\":\"PGRST205\",\"details\":null,\"hint\":\"Perhaps you meant the table 'public.nectar_wallet_transactions'\",\"message\":\"Co"
+    },
+    "integration_events": {
+      "status": 404,
+      "code": "PGRST205",
+      "snippet": "{\"code\":\"PGRST205\",\"details\":null,\"hint\":\"Perhaps you meant the table 'public.operational_events'\",\"message\":\"Could not "
+    },
+    "playr_payment_events": {
+      "status": 404,
+      "code": "PGRST205",
+      "snippet": "{\"code\":\"PGRST205\",\"details\":null,\"hint\":\"Perhaps you meant the table 'public.payment_events'\",\"message\":\"Could not find"
+    },
+    "payment_events": {
+      "status": 206,
+      "code": null,
+      "snippet": "[{\"id\":\"725968a5-cbab-413e-8ff3-ced582e39955\",\"order_id\":\"0da37d4c-aef2-4a75-9e89-b7e9860ace85\",\"event_type\":\"payment_in"
+    },
+    "inventory": {
+      "status": 206,
+      "code": null,
+      "snippet": "[{\"id\":\"8bcae4a6-77d4-47f0-880f-917c2edaaf95\",\"variant_id\":\"4c6bf183-e4a0-4192-af3e-2eb11c3baafd\",\"quantity\":0,\"reserved"
+    },
+    "orders": {
+      "status": 206,
+      "code": null,
+      "snippet": "[{\"id\":\"26c0cfc6-d428-4d66-bfb1-8e3683b4769e\",\"organization_id\":\"00000000-0000-0000-0000-000000000001\",\"brand_id\":\"e56b7"
+    },
+    "profiles": {
+      "status": 206,
+      "code": null,
+      "snippet": "[{\"id\":\"c46105de-b776-4281-9b4d-e0e15a426fa5\",\"email\":\"gaffarindia.in@gmail.com\",\"full_name\":\"Aakash Maskeen\",\"avatar_ur"
+    },
+    "inventory_reservations": {
+      "status": 206,
+      "code": null,
+      "snippet": "[{\"id\":\"5e152d7c-add4-4ab2-b53d-cc2f3dba31e5\",\"cart_id\":null,\"product_id\":\"f685b5d8-4231-4acd-b6a9-d7aa72809d0e\",\"varian"
+    }
+  },
+  "blockers": [
+    "Apply migrations 00003+00004 — nectar_outbox missing from PostgREST",
+    "Apply migration 00004 — integration_events missing",
+    "Apply migration 00004 — playr_payment_events missing (live payment_events is Stripe-shaped)",
+    "DATABASE_URL missing — cannot apply SQL from this machine",
+    "PlayR Easebuzz merchant key/salt missing (do not use streetplayr-easebuzz-*)",
+    "NECTAR_API_URL missing — need Events API with POST /v1/events → 202 JSON"
+  ]
+}

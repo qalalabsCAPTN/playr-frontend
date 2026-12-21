@@ -1,5 +1,14 @@
 import { NextResponse } from 'next/server';
-import { launchEnvPresence, validateRuntime } from '@/lib/env/validate';
+import {
+  isLaunchCriticalReady,
+  launchEnvPresence,
+  validateRuntime,
+} from '@/lib/env/validate';
+import {
+  getUnicommerceConfig,
+  isUnicommerceLiveConfigured,
+} from '@/integrations/unicommerce/config';
+import { isChannelConnectorConfigured } from '@/lib/uniware/channel-auth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -7,14 +16,10 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   const runtime = validateRuntime();
   const presence = launchEnvPresence();
-
-  const ready =
-    presence.AUTH_SECRET === 'SET' &&
-    presence.EASEBUZZ_MERCHANT_KEY === 'SET' &&
-    presence.EASEBUZZ_SALT === 'SET' &&
-    presence.EASEBUZZ_ENV === 'SET' &&
-    presence.NEXT_PUBLIC_BRAND_ID === 'SET' &&
-    Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+  const ready = isLaunchCriticalReady(presence);
+  const uni = getUnicommerceConfig();
+  const uniLive = isUnicommerceLiveConfigured(uni);
+  const channelReady = isChannelConnectorConfigured();
 
   return NextResponse.json(
     {
@@ -24,6 +29,26 @@ export async function GET() {
       brandId: process.env.NEXT_PUBLIC_BRAND_ID || 'playr',
       timestamp: new Date().toISOString(),
       productionReady: ready,
+      integrations: {
+        easebuzz: presence.EASEBUZZ_MERCHANT_KEY === 'SET' && presence.EASEBUZZ_SALT === 'SET',
+        supabase: presence.SUPABASE === 'SET',
+        nectar:
+          (presence.NECTAR_CORE_API_URL === 'SET' || presence.NECTAR_API_URL === 'SET') &&
+          presence.NECTAR_SIGNING_SECRET === 'SET',
+        unicommerce: uniLive,
+        unicommerceDetail: {
+          live: uniLive,
+          demoMode: uni.isDemoMode,
+          apiUrl: uni.apiUrl || null,
+          facilityCode: uni.facilityCode || null,
+          channelCode: uni.channelCode || null,
+          transportMode: uni.transportMode,
+          webhookSecret: Boolean(uni.webhookSecret),
+          channelConnector: channelReady,
+        },
+        smtp: presence.SMTP_HOST === 'SET' && presence.TRANSACTIONAL_FROM_EMAIL === 'SET',
+        sentry: presence.SENTRY_DSN === 'SET',
+      },
       env: presence,
       warnings: runtime.warnings.slice(0, 20),
     },

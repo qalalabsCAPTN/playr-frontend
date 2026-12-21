@@ -39,7 +39,13 @@ export async function getPlayrSiteId(): Promise<string> {
 }
 
 export function isSupabaseConfigured(): boolean {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const url =
+    process.env.POSTGREST_URL ||
+    process.env.NEXT_PUBLIC_POSTGREST_URL ||
+    process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key =
+    process.env.GCR_SERVICE_ROLE_KEY ||
+    process.env.POSTGREST_SERVICE_KEY ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY;
   return Boolean(url && key && !url.includes('mockproject'));
 }
