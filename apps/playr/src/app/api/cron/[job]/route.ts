@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { logEvent } from '@/lib/logger';
-import { isSupabaseConfigured } from '@/lib/db/brand';
+import { isGcrDatabaseConfigured } from '@/lib/db/brand';
 import { syncShopifyCatalogToPlayr } from '@/lib/db/catalog-sync';
 import { flushNectarOutbox } from '@/lib/db/orders';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -81,7 +81,7 @@ async function runCron(req: Request, ctx: { params: Promise<{ job: string }> }) 
 async function executeJob(job: string): Promise<Record<string, unknown>> {
   switch (job) {
     case 'sync-products': {
-      if (!isSupabaseConfigured()) {
+      if (!isGcrDatabaseConfigured()) {
         return { skipped: true, reason: 'supabase_unconfigured' };
       }
       // Prefer Unicommerce when live; always refresh Shopify→PlayR catalog as fallback SoT seed
@@ -107,7 +107,7 @@ async function executeJob(job: string): Promise<Record<string, unknown>> {
       };
     }
     case 'sync-order-status': {
-      if (!isUnicommerceLiveConfigured() || !isSupabaseConfigured()) {
+      if (!isUnicommerceLiveConfigured() || !isGcrDatabaseConfigured()) {
         return {
           skipped: true,
           reason: 'unicommerce_or_supabase_unconfigured',
@@ -127,7 +127,7 @@ async function executeJob(job: string): Promise<Record<string, unknown>> {
       return { skipped: results.length === 0, processed: results.length, results };
     }
     case 'sync-returns': {
-      if (!isUnicommerceLiveConfigured() || !isSupabaseConfigured()) {
+      if (!isUnicommerceLiveConfigured() || !isGcrDatabaseConfigured()) {
         return { skipped: true, reason: 'OWNER ACTION REQUIRED — UNICOMMERCE CREDENTIALS' };
       }
       const admin = createAdminClient();
@@ -155,7 +155,7 @@ async function executeJob(job: string): Promise<Record<string, unknown>> {
       return { skipped: false, processed: results.length, results };
     }
     case 'release-expired-reservations': {
-      if (!isSupabaseConfigured()) {
+      if (!isGcrDatabaseConfigured()) {
         return { skipped: true, reason: 'supabase_unconfigured' };
       }
       const admin = createAdminClient();
@@ -171,7 +171,7 @@ async function executeJob(job: string): Promise<Record<string, unknown>> {
       };
     }
     case 'reconciliation': {
-      if (!isSupabaseConfigured()) {
+      if (!isGcrDatabaseConfigured()) {
         return { skipped: true, reason: 'supabase_unconfigured' };
       }
       const nectar = await flushNectarOutbox(50);

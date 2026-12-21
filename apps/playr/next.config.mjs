@@ -42,6 +42,11 @@ const nextConfig = {
       {
         protocol: 'https',
         hostname: 'cdn.shopifycloud.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'storage.googleapis.com',
+        pathname: '/streetplayr-production-media/**',
       }
     ],
     formats: ['image/avif', 'image/webp'],

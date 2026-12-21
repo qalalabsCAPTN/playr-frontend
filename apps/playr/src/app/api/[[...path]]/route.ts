@@ -20,6 +20,9 @@ function stripSecrets<T extends Record<string, unknown>>(user: T) {
   }
   return safe;
 }
+
+const MAX_PERSONALIZATION_UPLOAD_BYTES = 8 * 1024 * 1024;
+
 import {
   getDbUserById,
   getDbOrdersByUserId,
@@ -490,7 +493,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ pat
         return NextResponse.json({ error: 'Expected JSON body' }, { status: 400 });
       }
       const { hashPasswordForStorage } = require('@/lib/password');
-      const { isSupabaseConfigured } = require('@/lib/db/brand');
+      const { isGcrDatabaseConfigured } = require('@/lib/db/brand');
       if (!body.password || String(body.password).length < 8) {
         return NextResponse.json({ error: "Password must be at least 8 characters" }, { status: 400 });
       }
@@ -498,7 +501,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ pat
         return NextResponse.json({ error: "Email required" }, { status: 400 });
       }
 
-      if (isSupabaseConfigured()) {
+      if (isGcrDatabaseConfigured()) {
         try {
           const { ensurePlayrCustomer } = require('@/lib/db/users');
           const { createAdminClient } = require('@/lib/supabase/admin');
@@ -942,28 +945,20 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ pat
           return NextResponse.json({ error: "No file provided" }, { status: 400 });
         }
 
+        if (file.size > MAX_PERSONALIZATION_UPLOAD_BYTES) {
+          return NextResponse.json({ error: "File too large" }, { status: 413 });
+        }
+
         const buffer = Buffer.from(await file.arrayBuffer());
         const fileName = `${Date.now()}-${Math.random().toString(36).substring(2, 9)}.png`;
-        const filePath = `personalization/${fileName}`;
 
-        const { supabase } = require('@playr/nectar-core');
-        if (supabase) {
-          const { data, error } = await supabase.storage
-            .from('personalizations')
-            .upload(filePath, buffer, {
-              contentType: 'image/png',
-              upsert: true
-            });
-
-          if (!error && data) {
-            const { data: urlData } = supabase.storage
-              .from('personalizations')
-              .getPublicUrl(filePath);
-
-            return NextResponse.json({ url: urlData.publicUrl });
-          } else {
-            console.warn("Supabase upload error, falling back to local storage:", error);
-          }
+        const { uploadPublicObject } = await import('@/lib/storage/gcs-upload');
+        const gcsUrl = await uploadPublicObject(`playr/personalizations/${fileName}`, buffer, 'image/png');
+        if (gcsUrl) {
+          return NextResponse.json({ url: gcsUrl });
+        }
+        if (process.env.K_SERVICE) {
+          throw new Error('Personalization storage unavailable');
         }
 
         const fs = require('fs');

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { isSupabaseConfigured } from '@/lib/db/brand';
+import { isGcrDatabaseConfigured } from '@/lib/db/brand';
 import { ensurePlayrCustomer } from '@/lib/db/users';
 import {
   getOrCreateUserCart,
@@ -26,7 +26,7 @@ async function requireCustomer() {
 
 /** GET /api/cart — server cart with brand-scoped prices */
 export async function GET() {
-  if (!isSupabaseConfigured()) {
+  if (!isGcrDatabaseConfigured()) {
     return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
   }
   const customer = await requireCustomer();
@@ -51,7 +51,7 @@ export async function GET() {
 
 /** PUT /api/cart — replace cart from client lines (prices re-resolved server-side) */
 export async function PUT(req: Request) {
-  if (!isSupabaseConfigured()) {
+  if (!isGcrDatabaseConfigured()) {
     return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
   }
   const customer = await requireCustomer();

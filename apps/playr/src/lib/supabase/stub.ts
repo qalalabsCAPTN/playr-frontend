@@ -13,8 +13,8 @@ function warnOnce(label: string) {
   console.warn(
     `[Supabase Stub:${label}] Supabase env vars not configured — ` +
       'returning empty data for all operations. ' +
-      'Set NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, ' +
-      'and SUPABASE_SERVICE_ROLE_KEY in .env for real data.'
+      'Set POSTGREST_URL, GOTRUE_URL, NEXT_PUBLIC_GCR_ANON_KEY ' +
+      'and GCR_SERVICE_ROLE_KEY in .env for real data.'
   );
 }
 

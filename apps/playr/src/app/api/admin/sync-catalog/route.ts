@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { syncShopifyCatalogToPlayr } from '@/lib/db/catalog-sync';
-import { isSupabaseConfigured } from '@/lib/db/brand';
+import { isGcrDatabaseConfigured } from '@/lib/db/brand';
 import { logEvent } from '@/lib/logger';
 import { authorizeAdminOpsSecret, requireAdmin } from '@/lib/auth/admin';
 
@@ -23,7 +23,7 @@ export async function POST(req: Request) {
   if (!(await authorize(req))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
-  if (!isSupabaseConfigured()) {
+  if (!isGcrDatabaseConfigured()) {
     return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
   }
   try {

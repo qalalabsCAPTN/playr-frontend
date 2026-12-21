@@ -9,6 +9,9 @@ describe('launch critical env gate', () => {
     'EASEBUZZ_ENV',
     'NEXT_PUBLIC_BRAND_ID',
     'NEXT_PUBLIC_SITE_URL',
+    'POSTGREST_URL',
+    'GOTRUE_URL',
+    'GCR_SERVICE_ROLE_KEY',
     'NEXT_PUBLIC_SUPABASE_URL',
     'SUPABASE_SERVICE_ROLE_KEY',
     'DEMO_INVENTORY_MODE',
@@ -23,8 +26,11 @@ describe('launch critical env gate', () => {
     process.env.EASEBUZZ_ENV = 'prod';
     process.env.NEXT_PUBLIC_BRAND_ID = 'playr';
     process.env.NEXT_PUBLIC_SITE_URL = 'https://playr.in';
-    process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co';
-    process.env.SUPABASE_SERVICE_ROLE_KEY = 'srv';
+    process.env.POSTGREST_URL = 'https://postgrest.example.run.app';
+    process.env.GOTRUE_URL = 'https://auth.example.run.app';
+    process.env.GCR_SERVICE_ROLE_KEY = 'srv';
+    delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
     process.env.DEMO_INVENTORY_MODE = 'false';
   });
 
@@ -46,6 +52,18 @@ describe('launch critical env gate', () => {
 
   it('not ready when brand wrong', () => {
     process.env.NEXT_PUBLIC_BRAND_ID = 'streetplayr';
+    expect(isLaunchCriticalReady(launchEnvPresence())).toBe(false);
+  });
+
+  it('not ready when GCR database missing, even with legacy Supabase vars', () => {
+    delete process.env.POSTGREST_URL;
+    process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co';
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'srv';
+    expect(isLaunchCriticalReady(launchEnvPresence())).toBe(false);
+  });
+
+  it('not ready when GCR auth missing', () => {
+    delete process.env.GOTRUE_URL;
     expect(isLaunchCriticalReady(launchEnvPresence())).toBe(false);
   });
 

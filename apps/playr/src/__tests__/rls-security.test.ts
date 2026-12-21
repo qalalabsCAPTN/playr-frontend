@@ -1,10 +1,10 @@
 /**
- * Live RLS / isolation attack probes against Supabase anon key.
+ * Live RLS / isolation attack probes against the GCR PostgREST anon key.
  * Run: pnpm --filter playr test -- src/__tests__/rls-security.test.ts
  * Skips when env missing.
  */
 import { describe, expect, it } from 'vitest';
-import { createClient } from '@supabase/supabase-js';
+import { createGcrCompatClient } from '../lib/supabase/gcr-client';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 
@@ -26,17 +26,20 @@ function loadEnv() {
 
 loadEnv();
 
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-const service = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const configured = Boolean(url && anon && service && !url.includes('mock'));
+const url = process.env.POSTGREST_URL;
+const authUrl = process.env.GOTRUE_URL;
+const anon = process.env.NEXT_PUBLIC_GCR_ANON_KEY;
+const service = process.env.GCR_SERVICE_ROLE_KEY;
+const configured = Boolean(url && authUrl && anon && service && !url.includes('mock'));
 
 const PLAYR_BRAND = '1e8b167b-e9b4-494e-a62e-ab15d19f2194';
 const STREET_BRAND = 'e56b72a5-3746-4c01-a054-885ed3e55c0f';
 
 describe.skipIf(!configured)('RLS / brand isolation (live)', () => {
-  const anonClient = createClient(url!, anon!, { auth: { persistSession: false } });
-  const admin = createClient(url!, service!, { auth: { persistSession: false } });
+  const opts = { persistSession: false, autoRefreshToken: false };
+  // describe.skipIf still runs this body during collection, so only build clients when configured.
+  const anonClient = configured ? createGcrCompatClient(url!, authUrl!, anon!, opts) : (null as never);
+  const admin = configured ? createGcrCompatClient(url!, authUrl!, service!, opts) : (null as never);
 
   it('anon cannot read nectar_outbox (or table absent)', async () => {
     const { data, error } = await anonClient.from('nectar_outbox').select('*').limit(1);

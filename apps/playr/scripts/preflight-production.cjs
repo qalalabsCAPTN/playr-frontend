@@ -26,7 +26,7 @@ function present(key) {
 }
 
 async function restGet(base, key, table) {
-  const url = `${base.replace(/\/$/, '')}/rest/v1/${table}?select=*&limit=1`;
+  const url = `${base.replace(/\/$/, '')}/${table}?select=*&limit=1`;
   const res = await fetch(url, {
     headers: {
       apikey: key,
@@ -57,10 +57,10 @@ async function main() {
   const keys = [
     'AUTH_SECRET',
     'NEXT_PUBLIC_SITE_URL',
-    'NEXT_PUBLIC_SUPABASE_URL',
-    'SUPABASE_SERVICE_ROLE_KEY',
+    'POSTGREST_URL',
+    'GOTRUE_URL',
+    'GCR_SERVICE_ROLE_KEY',
     'DATABASE_URL',
-    'SUPABASE_DB_URL',
     'EASEBUZZ_MERCHANT_KEY',
     'EASEBUZZ_SALT',
     'EASEBUZZ_ENV',
@@ -78,10 +78,10 @@ async function main() {
     report.env[k] = present(k) ? 'SET' : 'MISSING';
   }
 
-  const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const service = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const base = process.env.POSTGREST_URL;
+  const service = process.env.GCR_SERVICE_ROLE_KEY;
   if (!base || !service) {
-    report.blockers.push('Supabase URL/service role missing — cannot probe schema');
+    report.blockers.push('GCR PostgREST URL/service role missing — cannot probe schema');
   } else {
     const tables = [
       'nectar_outbox',

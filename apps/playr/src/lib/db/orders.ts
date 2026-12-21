@@ -1,6 +1,6 @@
 import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { getPlayrBrandId, getPlayrSiteId, ORG_ID, isSupabaseConfigured } from './brand';
+import { getPlayrBrandId, getPlayrSiteId, ORG_ID, isGcrDatabaseConfigured } from './brand';
 import { logEvent } from '@/lib/logger';
 import type { TotalsResult } from '@/lib/commerce/totals';
 
@@ -35,7 +35,7 @@ function safeParseNotes(raw: unknown): Record<string, unknown> {
 }
 
 export async function createPlayrOrder(input: CreatePlayrOrderInput) {
-  if (!isSupabaseConfigured()) {
+  if (!isGcrDatabaseConfigured()) {
     throw new Error('Supabase not configured');
   }
 
@@ -450,7 +450,7 @@ export async function getPlayrOrderView(orderId: string) {
 }
 
 export async function listPlayrOrdersForCustomer(userId: string) {
-  if (!isSupabaseConfigured()) return [];
+  if (!isGcrDatabaseConfigured()) return [];
   const admin = createAdminClient();
   const brandId = await getPlayrBrandId();
   const { data: rows } = await admin

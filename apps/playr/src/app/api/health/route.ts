@@ -31,7 +31,8 @@ export async function GET() {
       productionReady: ready,
       integrations: {
         easebuzz: presence.EASEBUZZ_MERCHANT_KEY === 'SET' && presence.EASEBUZZ_SALT === 'SET',
-        supabase: presence.SUPABASE === 'SET',
+        database: presence.GCR_DATABASE === 'SET',
+        auth: presence.GCR_AUTH === 'SET',
         nectar:
           (presence.NECTAR_CORE_API_URL === 'SET' || presence.NECTAR_API_URL === 'SET') &&
           presence.NECTAR_SIGNING_SECRET === 'SET',

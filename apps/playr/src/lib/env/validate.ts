@@ -13,8 +13,9 @@ const PRODUCTION_ENV_VARS = {
   EASEBUZZ_ENV: 'Easebuzz environment (test|prod)',
   NEXT_PUBLIC_SITE_URL: 'Canonical production site URL',
   NEXT_PUBLIC_BRAND_ID: 'Brand identifier (must be playr)',
-  NEXT_PUBLIC_SUPABASE_URL: 'Supabase project URL',
-  SUPABASE_SERVICE_ROLE_KEY: 'Supabase service role (server-only)',
+  POSTGREST_URL: 'GCR PostgREST URL',
+  GOTRUE_URL: 'GCR GoTrue URL',
+  GCR_SERVICE_ROLE_KEY: 'GCR service-role JWT (server-only)',
 } as const;
 
 const OPTIONAL_ENV_VARS = {
@@ -35,7 +36,7 @@ const OPTIONAL_ENV_VARS = {
   SMTP_PASSWORD: 'SMTP password',
   TRANSACTIONAL_FROM_EMAIL: 'From address',
   SENTRY_DSN: 'Sentry DSN',
-  NEXT_PUBLIC_SUPABASE_ANON_KEY: 'Supabase anon key',
+  NEXT_PUBLIC_GCR_ANON_KEY: 'GCR anon JWT',
   ADMIN_EMAILS: 'Comma-separated admin allowlist emails',
   GOOGLE_CLIENT_ID: 'Google OAuth client id',
   GOOGLE_CLIENT_SECRET: 'Google OAuth client secret',
@@ -155,10 +156,9 @@ export function launchEnvPresence(): Record<string, 'SET' | 'MISSING' | 'INVALID
     SMTP_HOST: process.env.SMTP_HOST ? 'SET' : 'MISSING',
     TRANSACTIONAL_FROM_EMAIL:
       process.env.TRANSACTIONAL_FROM_EMAIL || process.env.SMTP_FROM ? 'SET' : 'MISSING',
-    SUPABASE:
-      process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
-        ? 'SET'
-        : 'MISSING',
+    GCR_DATABASE:
+      process.env.POSTGREST_URL && process.env.GCR_SERVICE_ROLE_KEY ? 'SET' : 'MISSING',
+    GCR_AUTH: process.env.GOTRUE_URL ? 'SET' : 'MISSING',
     NEXT_PUBLIC_BRAND_ID:
       (process.env.NEXT_PUBLIC_BRAND_ID || 'playr') === 'playr' ? 'SET' : 'INVALID',
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL ? 'SET' : 'MISSING',
@@ -186,7 +186,8 @@ export function isLaunchCriticalReady(
     presence.EASEBUZZ_SALT === 'SET' &&
     presence.EASEBUZZ_ENV === 'SET' &&
     presence.NEXT_PUBLIC_BRAND_ID === 'SET' &&
-    presence.SUPABASE === 'SET' &&
+    presence.GCR_DATABASE === 'SET' &&
+    presence.GCR_AUTH === 'SET' &&
     presence.NEXT_PUBLIC_SITE_URL === 'SET' &&
     presence.DEMO_INVENTORY_MODE !== 'INVALID'
   );
