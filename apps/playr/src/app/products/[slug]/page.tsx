@@ -294,7 +294,17 @@ function ResolvedProductPage({ slug }: { slug: string }) {
     return <ProductView product={live} />
   }
 
-  return <DefaultProductDetailPage slug={slug} />
+  return (
+    <div className="listing" style={{ padding: '80px 24px', textAlign: 'center', minHeight: '50vh' }}>
+      <h1 className="listing__title">Product not found</h1>
+      <p style={{ color: 'var(--muted)', margin: '16px 0 28px', fontSize: 14 }}>
+        That product is not in the playR catalog.
+      </p>
+      <Link href="/collections/all-products" className="drawer__checkout" style={{ display: 'inline-block', width: 'auto', padding: '14px 28px' }}>
+        Shop catalog
+      </Link>
+    </div>
+  )
 }
 
 function DefaultProductDetailPage({ slug }: { slug: string }) {
@@ -426,12 +436,7 @@ function DefaultProductDetailPage({ slug }: { slug: string }) {
         router.push("/checkout");
       }
     } catch (err: any) {
-      console.error("Personalization upload failed, using local offline fallback:", err);
-      
-      let dataUrl = "";
-      if (canvasRef.current) {
-        dataUrl = canvasRef.current.toDataURL("image/png");
-      }
+      console.error("Personalization upload failed, using product image:", err);
 
       addToCart({
         id: `${product.id}-${selectedColor?.name || 'default'}-${selectedSize}-${playerName}-${playerNumber}`,
@@ -439,14 +444,14 @@ function DefaultProductDetailPage({ slug }: { slug: string }) {
         variantId: "default",
         title: `${product.title} (Personalized)`,
         price: product.price,
-        imageSrc: dataUrl || product.imageSrc,
+        imageSrc: product.imageSrc,
         colorName: selectedColor?.name || "Default",
         size: selectedSize,
         quantity: 1,
         isPersonalized: true,
         playerName: playerName.trim(),
         playerNumber: playerNumber,
-        previewImageUrl: dataUrl || product.imageSrc
+        previewImageUrl: product.imageSrc
       } as any);
 
       if (isBuyNow) {
@@ -502,7 +507,7 @@ function DefaultProductDetailPage({ slug }: { slug: string }) {
         fetchReviews(product.id)
         // Refresh XP context
         loyaltyAdapter.getProductGamificationContext(product.id).then(ctx => setGamificationCtx(ctx))
-        alert("Review submitted successfully! You earned +200 XP.")
+        alert("Review submitted")
       } else {
         const err = await res.json()
         alert(err.error || "Failed to submit review")

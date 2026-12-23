@@ -8,10 +8,10 @@ import { useCart } from './CartContext';
 const CDN = 'https://cdn.shopify.com/s/files/1/0679/5939/0427/files/';
 
 const CATS = [
-  { title: 'Top Wear', href: '/collections/topwear', img: CDN + 'main__1_7491b3c2-c569-493b-aa44-84dd351cb2bb.jpg?v=1774444908' },
-  { title: 'Bottom Wear', href: '/collections/bottomwear', img: CDN + 'PRSKNLR23-154-1-1.jpg?v=1770793768' },
-  { title: 'Accessories', href: '/collections/accessories', img: CDN + 'Artboard1_db8669c2-f8f1-4854-99a3-3b6342fbe6d7.jpg?v=1782909214' },
-  { title: 'Equipment', href: '/collections/equipments', img: CDN + 'main_a108cb9d-5a2c-4a8c-8005-0b2ffbc0430e.jpg?v=1771051318' },
+  { title: 'Men', href: '/collections/men', img: CDN + 'main__1_7491b3c2-c569-493b-aa44-84dd351cb2bb.jpg?v=1774444908' },
+  { title: 'Women', href: '/collections/women', img: CDN + 'PRSKNLR23-154-1-1.jpg?v=1770793768' },
+  { title: 'Top Wear', href: '/collections/topwear', img: CDN + 'main__1_755c1c44-1010-434d-9796-8c0b96501998.jpg?v=1774446124' },
+  { title: 'Equipment & Gear', href: '/collections/equipments', img: CDN + 'main_a108cb9d-5a2c-4a8c-8005-0b2ffbc0430e.jpg?v=1771051318' },
 ];
 
 export function CategoryTiles({ fields = {} }: { fields?: Record<string, string> } = {}) {
@@ -102,10 +102,10 @@ export function XPProgram() {
     <section className="panel xp">
       <div className="panel__head">
         <div>
-          <p className="xp__kicker">playR XP</p>
-          <h2 className="xp__title">Play. Earn points.</h2>
+          <p className="xp__kicker">NECTAR LOYALTY PROGRAM</p>
+          <h2 className="xp__title">Earn NECTAR points on every drop.</h2>
         </div>
-        <Link href="/challenges" className="pill">All Challenges →</Link>
+        <Link href="/account?tab=rewards" className="pill">Open NECTAR Wallet →</Link>
       </div>
 
       <Reveal stagger className="xp__tiers" as="div">

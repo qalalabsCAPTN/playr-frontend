@@ -65,7 +65,7 @@ export default function MobileNav({
       <button className="mobilenav__item" aria-label="Search" onClick={onSearch}>
         {Icon.search}
       </button>
-      <button className="mobilenav__item mobilenav__item--bag" aria-label="Bag" onClick={() => cart.setOpen(true)}>
+      <button className="mobilenav__item mobilenav__item--bag" aria-label={cart.count === 1 ? 'Bag, 1 item' : cart.count > 1 ? `Bag, ${cart.count} items` : 'Bag'} onClick={() => cart.setOpen(true)}>
         <span className="mobilenav__ring">{Icon.bag}</span>
         {cart.count > 0 && <span className="mobilenav__count">{cart.count}</span>}
       </button>

@@ -1,6 +1,9 @@
 /**
  * PlayR brand isolation at the UniCommerce catalog boundary.
- * Brand string filter is env-driven (UNICOMMERCE_BRAND_FILTER); defaults to playR.
+ *
+ * Include: any brand that contains "playR" (case-insensitive).
+ * Exclude: "playR STREET" / StreetPlayR variants — those stay on StreetPlayR.
+ * Optional UNICOMMERCE_BRAND_FILTER (comma-separated): exact-match allowlist override.
  */
 
 export const UNICOMMERCE_BRAND_XML_TAG = 'Brand';
@@ -16,9 +19,18 @@ function normalizeBrand(raw?: string | null): string {
     .toLowerCase();
 }
 
+/** StreetPlayR catalog — never sync onto playR storefront. */
+function isStreetPlayrBrand(n: string): boolean {
+  if (!n) return false;
+  if (n === 'streetplayr' || n === 'street playr') return true;
+  // "playR STREET", "playR STREETWEAR", etc.
+  if (n.includes('playr street')) return true;
+  return false;
+}
+
 /**
  * True for PlayR UniCommerce brand values.
- * Optional UNICOMMERCE_BRAND_FILTER (comma-separated) overrides the default matchers.
+ * Optional UNICOMMERCE_BRAND_FILTER (comma-separated exact names) overrides the default matchers.
  */
 export function isPlayrUnicommerceBrand(raw?: string | null): boolean {
   const n = normalizeBrand(raw);
@@ -33,12 +45,9 @@ export function isPlayrUnicommerceBrand(raw?: string | null): boolean {
     return filter.includes(n);
   }
 
-  // Default: playR / playr — never treat StreetPlayR "playR STREET" as PlayR.
-  if (n === 'playr street' || n === 'streetplayr' || n === 'street playr') {
-    return false;
-  }
-  if (n === 'playr') return true;
-  return false;
+  if (isStreetPlayrBrand(n)) return false;
+  // Any brand containing "playR" (after street exclusion)
+  return n.includes('playr');
 }
 
 export function filterPlayrUnicommerceItems<T extends { brand?: string }>(

@@ -29,13 +29,13 @@ export class UnicommerceReturnService {
 
     if (config.isDemoMode) {
       await UnicommerceLogger.info(
-        'returns.create_reverse_pickup_demo',
-        `Demo Mode: Reverse pickup created for order ${params.saleOrderCode}`,
+        'returns.create_reverse_pickup_skipped',
+        `Unicommerce not live — reverse pickup not created for ${params.saleOrderCode}`,
         params.saleOrderCode
       );
       return {
-        success: true,
-        reversePickupCode: `RP-DEMO-${params.saleOrderCode}`,
+        success: false,
+        error: 'OWNER ACTION REQUIRED — UNICOMMERCE CREDENTIALS',
       };
     }
 

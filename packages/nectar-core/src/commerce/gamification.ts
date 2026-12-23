@@ -145,15 +145,6 @@ const DEV_TIERS: Record<string, XPTier> = {
   },
 };
 
-const DEV_FALLBACK_XP: XPState = {
-  userId: 'dev',
-  totalXP: 1250,
-  currentTier: DEV_TIERS.silver,
-  nextTier: DEV_TIERS.gold,
-  xpToNextTier: 750,
-  progressPercent: 50, // 1250-500 = 750 out of 1500 range = 50%
-};
-
 const DEV_FALLBACK_CHALLENGES: Challenge[] = [
   {
     id: 'ch_first_purchase',
@@ -335,16 +326,16 @@ export class NectarLoyaltyAdapter {
     if (typeof window === 'undefined') {
       const { getDbUserById } = require('../db/db');
       const user = await getDbUserById(userId);
-      if (user) {
-        return this.calculateXPState(userId, user.xp || 0);
-      }
+      return this.calculateXPState(userId, user?.xp || 0);
     }
 
     try {
-      return await this.client.get<XPState>(`/api/loyalty/users/${userId}/xp`);
+      const res = await fetch(`/api/loyalty/users/${userId}/xp`, { credentials: 'include' });
+      if (!res.ok) throw new Error(String(res.status));
+      return await res.json();
     } catch {
-      console.warn('[NECTAR Loyalty] getUserXP: BFF unavailable, returning client fallback');
-      return { ...DEV_FALLBACK_XP, userId };
+      console.warn('[NECTAR Loyalty] getUserXP: BFF unavailable, returning zero state');
+      return this.calculateXPState(userId, 0);
     }
   }
 
@@ -376,7 +367,7 @@ export class NectarLoyaltyAdapter {
     }
 
     const resolveChallenges = (ordersQty: number, reviewsQty: number, xp: number, walletTxns: any[]): Challenge[] => {
-      const hasTopup = walletTxns.some((t: any) => t.type === 'credit' && t.amount >= 1000 && t.description.toLowerCase().includes('topup'));
+      const hasTopup = walletTxns.some((t: any) => t.type === 'credit' && Number(t.amount) >= 1000 && String(t.description || '').toLowerCase().includes('topup'));
       return [
         {
           id: 'ch_first_purchase',

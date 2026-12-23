@@ -5,11 +5,13 @@
   "framework": "nextjs",
   "outputDirectory": ".next",
   "crons": [
-    { "path": "/api/cron/sync-products", "schedule": "0 */6 * * *" },
-    { "path": "/api/cron/sync-inventory", "schedule": "*/30 * * * *" },
-    { "path": "/api/cron/release-expired-reservations", "schedule": "*/5 * * * *" },
+    { "path": "/api/cron/sync-products", "schedule": "*/5 * * * *" },
+    { "path": "/api/cron/sync-inventory", "schedule": "*/5 * * * *" },
+    { "path": "/api/cron/sync-order-status", "schedule": "*/5 * * * *" },
+    { "path": "/api/cron/sync-returns", "schedule": "*/15 * * * *" },
     { "path": "/api/cron/reconciliation", "schedule": "0 * * * *" },
+    { "path": "/api/cron/release-expired-reservations", "schedule": "*/5 * * * *" },
     { "path": "/api/cron/flush-nectar-outbox", "schedule": "*/10 * * * *" },
-    { "path": "/api/cron/sync-order-status", "schedule": "*/20 * * * *" }
+    { "path": "/api/cron/sync-wallet-balances", "schedule": "0 */6 * * *" }
   ]
 }

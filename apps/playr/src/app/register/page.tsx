@@ -68,47 +68,18 @@ export default function RegisterPage() {
         <h1 className="lmodal__title">Create account</h1>
         <p className="lmodal__sub">Sign up to bag, wishlist, rewards and checkout.</p>
         <form className="lmodal__form" onSubmit={handleSubmit}>
-          <input
-            type="text"
-            required
-            placeholder="First name"
-            value={firstName}
-            onChange={(e) => setFirstName(e.target.value)}
-          />
-          <input
-            type="text"
-            required
-            placeholder="Last name"
-            value={lastName}
-            onChange={(e) => setLastName(e.target.value)}
-          />
-          <input
-            type="email"
-            required
-            placeholder="Email address"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-          <input
-            type="tel"
-            placeholder="Phone"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-          />
-          <input
-            type="password"
-            required
-            placeholder="Password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          <input
-            type="password"
-            required
-            placeholder="Confirm password"
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-          />
+          <label className="sr-only" htmlFor="reg-first">First name</label>
+          <input id="reg-first" type="text" required placeholder="First name" autoComplete="given-name" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+          <label className="sr-only" htmlFor="reg-last">Last name</label>
+          <input id="reg-last" type="text" required placeholder="Last name" autoComplete="family-name" value={lastName} onChange={(e) => setLastName(e.target.value)} />
+          <label className="sr-only" htmlFor="reg-email">Email address</label>
+          <input id="reg-email" type="email" required placeholder="Email address" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <label className="sr-only" htmlFor="reg-phone">Phone</label>
+          <input id="reg-phone" type="tel" placeholder="Phone" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          <label className="sr-only" htmlFor="reg-password">Password</label>
+          <input id="reg-password" type="password" required placeholder="Password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <label className="sr-only" htmlFor="reg-confirm">Confirm password</label>
+          <input id="reg-confirm" type="password" required placeholder="Confirm password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
           {error && <p className="lmodal__error">{error}</p>}
           {success && <p style={{ fontSize: 12, color: 'var(--fg)' }}>{success}</p>}
           <button type="submit" className="lmodal__submit" disabled={isLoading}>

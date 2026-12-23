@@ -1,6 +1,17 @@
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Monorepo: prefer this package's lockfile over parent Desktop/playR
+  outputFileTracingRoot: path.join(__dirname, '../..'),
+  // Required for Cloud Run / Docker standalone image
+  output: process.env.PLAYR_STANDALONE === '1' || process.env.DOCKER_BUILD === '1'
+    ? 'standalone'
+    : undefined,
   transpilePackages: ["@playr/ui", "@playr/nectar-core"],
   images: {
     remotePatterns: [

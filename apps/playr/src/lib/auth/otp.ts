@@ -21,6 +21,17 @@ export async function requestPhoneOtp(phoneRaw: string): Promise<{ ok: true } | 
   const phone = normalizePhone(phoneRaw);
   if (phone.length !== 10) return { error: 'Invalid phone' };
 
+  // Production OTP requires a real SMS provider. In-memory store is not multi-instance safe.
+  const smsConfigured = Boolean(
+    process.env.SMS_PROVIDER_API_KEY?.trim() || process.env.TWILIO_AUTH_TOKEN?.trim()
+  );
+  if (process.env.NODE_ENV === 'production' && !smsConfigured) {
+    logEvent('warn', 'auth.otp.disabled_no_sms', { phoneLast4: phone.slice(-4) });
+    return {
+      error: 'Phone OTP unavailable — OWNER ACTION REQUIRED (SMS provider)',
+    };
+  }
+
   const code = String(Math.floor(100000 + Math.random() * 900000));
   otpStore.set(phone, {
     phone,
@@ -29,7 +40,7 @@ export async function requestPhoneOtp(phoneRaw: string): Promise<{ ok: true } | 
     attempts: 0,
   });
 
-  // Wire SMS provider when SMTP/SMS credentials exist. Never log the OTP code.
+  // Wire SMS provider when credentials exist. Never log the OTP code.
   logEvent('info', 'auth.otp.issued', { phoneLast4: phone.slice(-4) });
 
   if (process.env.NODE_ENV !== 'production') {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 
 const CDN = 'https://cdn.shopify.com/s/files/1/0679/5939/0427/files';
@@ -23,6 +23,7 @@ export default function Hero({
   const [idx, setIdx] = useState(0);
   const [paused, setPaused] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const touchStartX = useRef<number | null>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -46,7 +47,7 @@ export default function Hero({
   const current = slides[Math.min(idx, slides.length - 1)];
 
   if (!mounted) {
-    return <section className="hero hero--banner" style={{ minHeight: 320 }} aria-hidden />;
+    return <section className="hero hero--banner" style={{ minHeight: 220 }} aria-hidden />;
   }
 
   return (
@@ -54,15 +55,29 @@ export default function Hero({
       className="hero hero--banner"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
+      onTouchStart={(e) => {
+        touchStartX.current = e.touches[0]?.clientX ?? null;
+        setPaused(true);
+      }}
+      onTouchEnd={(e) => {
+        const start = touchStartX.current;
+        const end = e.changedTouches[0]?.clientX ?? null;
+        touchStartX.current = null;
+        setPaused(false);
+        if (start !== null && end !== null && Math.abs(start - end) > 40) {
+          step(start - end > 0 ? 1 : -1);
+        }
+      }}
     >
       {slides.map((s, i) => (
-        <img
-          key={s.src}
-          className={`hslide ${i === idx ? 'active' : ''}`}
-          src={s.src}
-          alt={s.alt}
-          onError={() => dropSlide(s.src)}
-        />
+        <Link key={s.src} href={s.href || '/collections/all-products'} aria-label={s.alt}>
+          <img
+            className={`hslide ${i === idx ? 'active' : ''}`}
+            src={s.src}
+            alt={s.alt}
+            onError={() => dropSlide(s.src)}
+          />
+        </Link>
       ))}
 
       {slides.length > 1 && (
@@ -80,10 +95,12 @@ export default function Hero({
           </div>
         </>
       )}
-
-      <Link href={current?.href || '/collections/all-products'} className="hero__shop hero__shop--dark">
-        Shop now
-      </Link>
+      {current?.alt && (
+        <Link href={current.href || '/collections/all-products'} className="hero__caption-bar">
+          <span>{current.alt}</span>
+          <span className="hero__caption-cta">Shop →</span>
+        </Link>
+      )}
     </section>
   );
 }

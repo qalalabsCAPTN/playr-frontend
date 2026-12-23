@@ -15,7 +15,6 @@ function CheckoutForm() {
     useSameForBilling, setUseSameForBilling,
     billingAddress, setBillingAddress,
     shippingMethod, setShippingMethod,
-    paymentMethod, setPaymentMethod,
     walletBalance, applyWallet, setApplyWallet,
     rewardsPoints, applyRewards, setApplyRewards,
     isProcessing, error, submitCheckout,
@@ -43,9 +42,20 @@ function CheckoutForm() {
 
   return (
     <main className="page">
+      {cartItems.length === 0 && (
+        <section className="page-hero" style={{ padding: '48px 32px', textAlign: 'center' }}>
+          <h1>Your bag is empty</h1>
+          <p className="drawer__note">Add playR gear, then check out here.</p>
+          <Link href="/collections/all-products" className="drawer__checkout" style={{ display: 'inline-block', width: 'auto', padding: '14px 28px', marginTop: 16 }}>
+            Shop catalog
+          </Link>
+        </section>
+      )}
+      {cartItems.length > 0 && (
+      <>
       <section className="page-hero" style={{ padding: '32px' }}>
         <span className="page-hero__kicker">Checkout</span>
-        <h1>Secure Checkout</h1>
+        <h1>Secure checkout</h1>
       </section>
 
       <div className="cart-layout">
@@ -56,11 +66,12 @@ function CheckoutForm() {
             <div className="acct-panel__head">
               <h2 className="acct-panel__title">Express checkout</h2>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-              <button type="button" className="pill" style={{ width: '100%', justifyContent: 'center' }}>GPay</button>
-              <button type="button" className="pill pill--ghost" style={{ width: '100%', justifyContent: 'center' }}>Apple Pay</button>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 10 }}>
+              <button type="button" className="pill" style={{ width: '100%', justifyContent: 'center' }} onClick={() => void submitCheckout()}>
+                Pay with Easebuzz
+              </button>
             </div>
-            <p className="drawer__note" style={{ textAlign: 'center', marginTop: 16, marginBottom: 0 }}>or continue below</p>
+            <p className="drawer__note" style={{ textAlign: 'center', marginTop: 16, marginBottom: 0 }}>UPI, cards, netbanking — or continue below</p>
           </section>
 
           <section className="acct-panel">
@@ -211,9 +222,11 @@ function CheckoutForm() {
                     />
                     <span style={{ fontWeight: 600 }}>Standard</span>
                   </div>
-                  <span style={{ fontWeight: 700 }}>Free</span>
+                  <span style={{ fontWeight: 700 }}>
+                    {shippingCost === 0 ? 'FREE' : `₹${shippingCost}`}
+                  </span>
                 </div>
-                <span className="drawer__note" style={{ margin: '0 0 0 26px' }}>3–5 business days</span>
+                <span className="drawer__note" style={{ margin: '0 0 0 26px' }}>3–5 business days · ₹200 under ₹999, free above</span>
               </label>
               <label style={optionStyle(shippingMethod === 'express')}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -226,9 +239,11 @@ function CheckoutForm() {
                     />
                     <span style={{ fontWeight: 600 }}>Express</span>
                   </div>
-                  <span style={{ fontWeight: 700 }}>₹150</span>
+                  <span style={{ fontWeight: 700 }}>
+                    {shippingCost === 0 ? 'FREE' : `₹${shippingCost}`}
+                  </span>
                 </div>
-                <span className="drawer__note" style={{ margin: '0 0 0 26px' }}>1–2 business days</span>
+                <span className="drawer__note" style={{ margin: '0 0 0 26px' }}>1–2 business days · same shipping rules</span>
               </label>
             </div>
             <p className="drawer__note" style={{ marginTop: 12, marginBottom: 0 }}>
@@ -316,27 +331,15 @@ function CheckoutForm() {
               <h2 className="acct-panel__title">Payment</h2>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <label style={optionStyle(paymentMethod === 'easebuzz')}>
+              <label style={optionStyle(true)}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   <input
-                    checked={paymentMethod === 'easebuzz'}
-                    onChange={() => setPaymentMethod('easebuzz')}
+                    checked
+                    readOnly
                     name="payment"
                     type="radio"
                   />
                   <span style={{ fontWeight: 600 }}>Easebuzz (UPI / Cards / NetBanking)</span>
-                </div>
-              </label>
-
-              <label style={optionStyle(paymentMethod === 'cod')}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <input
-                    checked={paymentMethod === 'cod'}
-                    onChange={() => setPaymentMethod('cod')}
-                    name="payment"
-                    type="radio"
-                  />
-                  <span style={{ fontWeight: 600 }}>Cash on Delivery (COD)</span>
                 </div>
               </label>
             </div>
@@ -493,6 +496,8 @@ function CheckoutForm() {
           </button>
         </aside>
       </div>
+      </>
+      )}
     </main>
   )
 }

@@ -39,7 +39,7 @@ const notEligible = [
 
 export default function ReturnsPage() {
   return (
-    <main className="min-h-screen bg-background pt-32 pb-24">
+    <main className="quiet-page min-h-screen bg-background pt-32 pb-24">
       <div className="max-w-[900px] mx-auto px-4 md:px-container-margin-desktop">
 
         {/* Header */}
@@ -108,7 +108,7 @@ export default function ReturnsPage() {
 
         {/* CTA */}
         <div className="bg-primary-container/30 border border-primary-container/50 rounded-2xl p-10 text-center">
-          <h3 className="font-black text-2xl uppercase tracking-tight text-on-surface mb-3">Ready to Return?</h3>
+          <h3 className="text-2xl text-on-surface mb-3" style={{ fontWeight: 500 }}>Start a return</h3>
           <p className="text-on-surface-variant mb-8 max-w-sm mx-auto">Log in to your account and initiate a return in under 2 minutes.</p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link href="/account/orders">

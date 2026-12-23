@@ -185,23 +185,41 @@ export async function enqueueNectarPurchase(params: {
   userId: string | null;
   orderTotal: number;
   isFirstOrder: boolean;
+  email?: string | null;
 }) {
   if (!params.userId) return { skipped: 'guest' as const };
 
+  // Prefer NECTAR universal id as actorUserId; never throw into checkout.
+  let actorUserId = params.userId;
+  try {
+    const { ensureNectarActorUserId } = await import('@/lib/nectar/identity');
+    actorUserId = await ensureNectarActorUserId({
+      playrUserId: params.userId,
+      email: params.email,
+    });
+  } catch {
+    actorUserId = params.userId;
+  }
+
   const admin = createAdminClient();
+  const { toAmountPaise } = await import('@/lib/nectar/purchase-event');
+  const amountPaise = toAmountPaise(params.orderTotal);
   const payload = {
     eventId: params.orderId,
     eventType: 'purchase.completed',
     version: 1,
     timestamp: new Date().toISOString(),
-    actorUserId: params.userId,
+    actorUserId,
     platform: 'playr',
     payload: {
       orderId: params.orderId,
       orderTotal: params.orderTotal,
+      amount_paise: amountPaise,
+      amountPaise,
       currency: 'INR',
       isFirstOrder: params.isFirstOrder,
       siteId: 'playr',
+      playrUserId: params.userId,
     },
   };
 
@@ -251,6 +269,18 @@ export async function enqueueNectarPurchase(params: {
 
   logEvent('info', 'nectar.outbox.enqueued_notes', { orderId: params.orderId });
   return { enqueued: true as const, via: 'order_notes' as const };
+}
+
+/**
+ * Fire-and-forget outbox flush. Must never be awaited on the checkout/webhook
+ * critical path in a way that fails the order — callers should void this.
+ */
+export function scheduleNectarOutboxFlush(limit = 10): void {
+  void flushNectarOutbox(limit).catch((err) => {
+    logEvent('warn', 'nectar.outbox.flush_async_failed', {
+      error: err instanceof Error ? err.message : 'unknown',
+    });
+  });
 }
 
 async function deliverNectarPayload(payload: unknown): Promise<void> {
@@ -361,4 +391,88 @@ export async function flushNectarOutbox(limit = 20) {
   }
 
   return { sent, failed };
+}
+
+function mapStorefrontStatus(
+  status: string | null | undefined,
+  paymentStatus: string | null | undefined
+): 'processing' | 'shipped' | 'delivered' | 'cancelled' {
+  const s = String(status || '').toLowerCase();
+  const pay = String(paymentStatus || '').toLowerCase();
+  if (s.includes('cancel') || pay === 'failed' || pay === 'cancelled') return 'cancelled';
+  if (s.includes('deliver')) return 'delivered';
+  if (s.includes('ship') || s === 'fulfilled') return 'shipped';
+  return 'processing';
+}
+
+function mapOrderItems(items: Array<Record<string, unknown>> | null | undefined) {
+  return (items || []).map((item) => {
+    const meta = (item.metadata || {}) as Record<string, unknown>;
+    return {
+      id: String(item.id || ''),
+      productId: String(item.product_id || ''),
+      title: String(item.product_title || 'Item'),
+      imageSrc: typeof meta.imageSrc === 'string' ? meta.imageSrc : '',
+      price: Number(item.unit_price || 0),
+      quantity: Number(item.quantity || 1),
+      colorName: typeof meta.colorName === 'string' ? meta.colorName : '',
+      size: typeof meta.size === 'string' ? meta.size : String(item.variant_title || ''),
+      isPersonalized: Boolean(meta.isPersonalized),
+      playerName: typeof meta.playerName === 'string' ? meta.playerName : undefined,
+      playerNumber: meta.playerNumber != null ? String(meta.playerNumber) : undefined,
+    };
+  });
+}
+
+export async function getPlayrOrderView(orderId: string) {
+  const row = await getPlayrOrderById(orderId);
+  if (!row) return null;
+  const admin = createAdminClient();
+  const { data: items } = await admin.from('order_items').select('*').eq('order_id', row.id);
+  const notes = safeParseNotes(row.notes);
+  const shipping = (row.shipping_address || {}) as Record<string, unknown>;
+  return {
+    id: row.id as string,
+    displayId: String(row.order_number || row.id),
+    userId: (row.customer_id as string) || null,
+    email: String(notes.email || shipping.email || ''),
+    date: (row.placed_at as string) || (row.created_at as string) || new Date().toISOString(),
+    status: mapStorefrontStatus(row.status as string, row.payment_status as string),
+    paymentStatus: String(row.payment_status || ''),
+    total: Number(row.grand_total || 0),
+    subtotal: Number(row.subtotal || 0),
+    discountDeducted: Number(row.discount_total || 0),
+    walletDeducted: 0,
+    rewardsDeducted: 0,
+    shippingAddress: shipping,
+    items: mapOrderItems(items as Array<Record<string, unknown>>),
+  };
+}
+
+export async function listPlayrOrdersForCustomer(userId: string) {
+  if (!isSupabaseConfigured()) return [];
+  const admin = createAdminClient();
+  const brandId = await getPlayrBrandId();
+  const { data: rows } = await admin
+    .from('orders')
+    .select('id, order_number, status, payment_status, grand_total, placed_at, created_at')
+    .eq('brand_id', brandId)
+    .eq('customer_id', userId)
+    .order('placed_at', { ascending: false })
+    .limit(50);
+  if (!rows?.length) return [];
+  const { data: items } = await admin
+    .from('order_items')
+    .select('*')
+    .in('order_id', rows.map((row) => row.id));
+  const grouped = (items || []) as Array<Record<string, unknown>>;
+  return rows.map((row) => ({
+    id: row.id as string,
+    displayId: String(row.order_number || row.id),
+    date: (row.placed_at as string) || (row.created_at as string) || new Date().toISOString(),
+    status: mapStorefrontStatus(row.status as string, row.payment_status as string),
+    paymentStatus: String(row.payment_status || ''),
+    total: Number(row.grand_total || 0),
+    items: mapOrderItems(grouped.filter((item) => item.order_id === row.id)),
+  }));
 }

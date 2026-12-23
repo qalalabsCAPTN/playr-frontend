@@ -1,8 +1,9 @@
 /**
  * NECTAR event bridge for platform `playr`.
- * POST /v1/events with HMAC — NECTAR outage must never fail the order.
+ * POST /v1/events (also /api/events) with HMAC — NECTAR outage must never fail the order.
  */
 import { createHmac } from 'crypto';
+import { getNectarCoreConfig } from '@/lib/nectar/config';
 import { logEvent } from '@/lib/logger';
 
 export type PurchaseCompletedEvent = {
@@ -14,29 +15,32 @@ export type PurchaseCompletedEvent = {
   platform: 'playr';
   payload: {
     orderId: string;
+    /** Grand total in rupees (display / legacy). */
     orderTotal: number;
+    /** Payment amount in paise — Core grantor preferred key. */
+    amount_paise: number;
+    /** CamelCase alias for Core grantor. */
+    amountPaise: number;
     currency: 'INR';
     isFirstOrder: boolean;
     siteId: 'playr';
   };
 };
 
+/**
+ * PlayR `orders.grand_total` is rupees. Core reward policy needs paise:
+ * SPRR = floor(amount_paise / 100), XP = floor(amount_paise / 50).
+ */
+export function toAmountPaise(orderTotalRupees: number): number {
+  const rupees = Number(orderTotalRupees);
+  if (!Number.isFinite(rupees) || rupees <= 0) return 0;
+  return Math.round(rupees * 100);
+}
+
 const emitted = new Set<string>();
 
-function getNectarConfig(): { baseUrl: string; token: string } | null {
-  const baseUrl =
-    process.env.NECTAR_API_URL?.trim() ||
-    process.env.NECTAR_CORE_API_URL?.trim() ||
-    '';
-  const token =
-    process.env.NECTAR_SIGNING_SECRET?.trim() ||
-    process.env.NECTAR_PLATFORM_TOKEN?.trim() ||
-    '';
-  if (!baseUrl || !token) return null;
-  if (/localhost|127\.0\.0\.1/.test(baseUrl) && process.env.NODE_ENV === 'production') {
-    return null;
-  }
-  return { baseUrl: baseUrl.replace(/\/$/, ''), token };
+export function nectarHmacSignature(body: string, secret: string): string {
+  return 'sha256=' + createHmac('sha256', secret).update(body).digest('hex');
 }
 
 export async function deliverNectarEvent(event: Record<string, unknown>): Promise<{
@@ -45,42 +49,56 @@ export async function deliverNectarEvent(event: Record<string, unknown>): Promis
   duplicate?: boolean;
   error?: string;
 }> {
-  const config = getNectarConfig();
+  const config = getNectarCoreConfig();
   if (!config) return { ok: false, error: 'NECTAR not configured' };
 
   const body = JSON.stringify(event);
-  const signature = 'sha256=' + createHmac('sha256', config.token).update(body).digest('hex');
+  const signature = nectarHmacSignature(body, config.token);
+  const headers = {
+    'Content-Type': 'application/json',
+    'X-Nectar-Platform': 'playr',
+    'X-Nectar-Token': config.token,
+    'X-Nectar-Signature': signature,
+  };
 
-  try {
-    const res = await fetch(`${config.baseUrl}/v1/events`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Nectar-Platform': 'playr',
-        'X-Nectar-Token': config.token,
-        'X-Nectar-Signature': signature,
-      },
-      body,
-      signal: AbortSignal.timeout(8000),
-    });
+  // Core App Router serves /api/events; source rewrite also exposes /v1/events.
+  const paths = ['/api/events', '/v1/events'] as const;
+  let lastError = 'http_error';
+  let lastStatus: number | undefined;
 
-    const json = await res.json().catch(() => null);
-    if (!res.ok) {
-      return {
-        ok: false,
-        status: res.status,
-        error: typeof json === 'object' && json ? JSON.stringify(json).slice(0, 300) : `HTTP ${res.status}`,
-      };
+  for (const path of paths) {
+    try {
+      const res = await fetch(`${config.baseUrl}${path}`, {
+        method: 'POST',
+        headers,
+        body,
+        signal: AbortSignal.timeout(8000),
+      });
+
+      const json = await res.json().catch(() => null);
+      if (!res.ok) {
+        lastStatus = res.status;
+        lastError =
+          typeof json === 'object' && json
+            ? JSON.stringify(json).slice(0, 300)
+            : `HTTP ${res.status}`;
+        if (res.status === 404 && path === '/api/events') continue;
+        return { ok: false, status: lastStatus, error: lastError };
+      }
+
+      const dup =
+        (json && typeof json === 'object' && (json as { status?: string }).status === 'duplicate') ||
+        res.status === 409;
+
+      return { ok: true, status: res.status, duplicate: Boolean(dup) };
+    } catch (err) {
+      lastError = err instanceof Error ? err.message : 'outage';
+      if (path === '/api/events') continue;
+      return { ok: false, error: lastError };
     }
-
-    const dup =
-      (json && typeof json === 'object' && (json as { status?: string }).status === 'duplicate') ||
-      res.status === 409;
-
-    return { ok: true, status: res.status, duplicate: Boolean(dup) };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'outage' };
   }
+
+  return { ok: false, status: lastStatus, error: lastError };
 }
 
 export async function emitPurchaseCompleted(params: {
@@ -99,6 +117,7 @@ export async function emitPurchaseCompleted(params: {
     return { emitted: false, skipped: 'duplicate', duplicate: true };
   }
 
+  const amountPaise = toAmountPaise(params.orderTotal);
   const event: PurchaseCompletedEvent = {
     eventId: params.orderId,
     eventType: 'purchase.completed',
@@ -109,6 +128,8 @@ export async function emitPurchaseCompleted(params: {
     payload: {
       orderId: params.orderId,
       orderTotal: params.orderTotal,
+      amount_paise: amountPaise,
+      amountPaise,
       currency: 'INR',
       isFirstOrder: params.isFirstOrder ?? false,
       siteId: 'playr',

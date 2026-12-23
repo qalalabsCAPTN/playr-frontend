@@ -499,13 +499,17 @@ const collectionAliases: Record<string, string> = {
   'top-wear': 'topwear',
   'bottom-wear': 'bottomwear',
   equipment: 'equipments',
+  csk: 'chennai-super-kings',
+  lsg: 'lucknow-super-giants',
+  srh: 'sunrisers-hyderabad',
 };
 
-export function getCollectionProducts(handle: string): BluorngProduct[] {
+export function getCollectionProducts(handle: string, allowGenericFallback = true): BluorngProduct[] {
   const resolved = collectionAliases[handle] || handle;
   if (!resolved || resolved === 'all-products' || resolved === 'collection') return products;
   
   const normalized = resolved.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const shortAlias = handle.toLowerCase().replace(/[^a-z0-9]/g, '');
   
   const matches = products.filter((p) => {
     const pCollections = p.collections.map((c) => c.toLowerCase().replace(/[^a-z0-9]/g, ''));
@@ -514,17 +518,19 @@ export function getCollectionProducts(handle: string): BluorngProduct[] {
 
     return (
       pCollections.includes(normalized) ||
+      pCollections.includes(shortAlias) ||
       pType.includes(normalized) ||
-      (normalized.length > 2 && pType.includes(normalized.slice(0, 4))) ||
-      pTitle.includes(normalized)
+      pTitle.includes(normalized) ||
+      (shortAlias.length >= 3 && pTitle.includes(shortAlias))
     );
   });
 
-  return matches.length > 0 ? matches : products.slice(0, 8);
+  if (matches.length > 0) return matches;
+  return allowGenericFallback ? products.slice(0, 8) : [];
 }
 
 export function formatPrice(n: number): string {
-  return 'RS. ' + n.toLocaleString('en-IN');
+  return '₹' + n.toLocaleString('en-IN');
 }
 
 export const stories = [
@@ -578,7 +584,7 @@ export const stores = [
   },
   {
     city: 'Bengaluru',
-    image: 'https://images.unsplash.com/photo-1567401893930-f158be9cf7b3?auto=format&fit=crop&w=600&q=80',
+    image: 'https://images.unsplash.com/photo-1528698827591-e19ccd7bc23d?auto=format&fit=crop&w=800&q=80',
     address: '2nd Floor, Orion Mall, Dr Rajkumar Rd, Rajajinagar, Bengaluru, Karnataka 560055',
     phone: '+91 80 6728 2222',
     map: 'https://maps.google.com/?q=Orion+Mall+Bengaluru',

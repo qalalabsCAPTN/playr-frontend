@@ -1,6 +1,7 @@
 import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getPlayrBrandId } from './brand';
+import { inventoryAvailable } from './inventory';
 
 export type ClientCartLine = {
   productId?: string;
@@ -108,14 +109,23 @@ export async function resolvePlayrCartLines(lines: ClientCartLine[]): Promise<Re
 
     const { data: inv } = await admin
       .from('inventory')
-      .select('quantity, reserved_quantity')
+      .select('*')
       .eq('variant_id', variant.id)
       .maybeSingle();
 
-    const available = Math.max(0, (inv?.quantity ?? 0) - (inv?.reserved_quantity ?? 0));
+    const availableCount = inventoryAvailable(inv as Record<string, unknown> | null);
+    const available = availableCount === null ? qty : availableCount;
     if (available < qty) {
       throw new Error(`INSUFFICIENT_STOCK:${variant.sku}`);
     }
+
+    const serverPrice = Number(
+      (variant as VariantRow & { price_inr?: number }).price ??
+        (variant as VariantRow & { price_inr?: number }).price_inr ??
+        0
+    );
+    const variantGst = Number((variant as VariantRow & { gst_percent?: number }).gst_percent);
+    const gstPercent = variantGst === 18 ? 18 : variantGst === 5 ? 5 : 5;
 
     resolved.push({
       productId: variant.product_id,
@@ -123,8 +133,8 @@ export async function resolvePlayrCartLines(lines: ClientCartLine[]): Promise<Re
       sku: variant.sku,
       title: `${variant.products.title}${variant.title ? ` / ${variant.title}` : ''}`,
       quantity: qty,
-      price: Number(variant.price) || 0,
-      gstPercent: Number(line.gstPercent) === 5 ? 5 : 18,
+      price: serverPrice,
+      gstPercent,
       available,
     });
   }

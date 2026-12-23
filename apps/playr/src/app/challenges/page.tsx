@@ -24,7 +24,7 @@ function Card({ challenge, dim }: { challenge: Challenge; dim?: boolean }) {
   return (
     <Link href={`/challenges/${challenge.id}`} className={`chcard ${dim ? 'chcard--dim' : ''}`}>
       <div className="chcard__top">
-        <span className="chcard__icon">{challenge.badgeIcon || '⚡'}</span>
+        <span className="chcard__icon" aria-hidden="true" />
         <span className="chcard__tag">{dim ? 'Upcoming' : TYPE_LABELS[challenge.type]}</span>
       </div>
       <b>{challenge.title}</b>
@@ -34,14 +34,14 @@ function Card({ challenge, dim }: { challenge: Challenge; dim?: boolean }) {
           <div className="chprogress"><i style={{ width: `${(progress[0] / progress[1]) * 100}%` }} /></div>
           <div className="chcard__foot">
             <span style={{ color: 'var(--muted)' }}>Progress {progress[0]} / {progress[1]}</span>
-            <span className="chcard__xp">⚡ +{challenge.xpReward} XP</span>
+            <span className="chcard__xp">+{challenge.xpReward} XP</span>
           </div>
         </>
       )}
       {!progress && (
         <div className="chcard__foot">
           <span />
-          <span className="chcard__xp">⚡ +{challenge.xpReward} XP</span>
+          <span className="chcard__xp">+{challenge.xpReward} XP</span>
         </div>
       )}
     </Link>

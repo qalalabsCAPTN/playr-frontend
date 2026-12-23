@@ -88,6 +88,10 @@ export default function Product3DCarousel({ products }: { products: BluorngProdu
           if (diff > half) diff -= products.length;
           if (diff < -half) diff += products.length;
           const onSale = !!(p.compareAt && p.compareAt > p.price);
+          const discountPct =
+            onSale && p.compareAt
+              ? Math.round(((p.compareAt - p.price) / p.compareAt) * 100)
+              : 0;
           const imageSrc = p.images?.[0] || '';
           return (
             <Link
@@ -99,13 +103,13 @@ export default function Product3DCarousel({ products }: { products: BluorngProdu
             >
               <div className="carousel3d__media">
                 {imageSrc && <img src={imageSrc} alt={p.title} className="carousel3d__image" />}
-                {onSale && !p.soldOut && <div className="carousel3d__badge">Sale</div>}
                 {p.soldOut && <div className="carousel3d__badge carousel3d__badge--soldout">Sold out</div>}
                 <div className="carousel3d__overlay">
                   <h3 className="carousel3d__title">{p.title}</h3>
                   <p className="carousel3d__price">
-                    {onSale && p.compareAt && <span className="carousel3d__price--old">{formatPrice(p.compareAt)}</span>}
                     <span className="carousel3d__price--current">{formatPrice(p.price)}</span>
+                    {onSale && p.compareAt && <span className="carousel3d__price--old">{formatPrice(p.compareAt)}</span>}
+                    {onSale && discountPct > 0 && <span className="carousel3d__discount">{discountPct}% OFF</span>}
                   </p>
                 </div>
               </div>

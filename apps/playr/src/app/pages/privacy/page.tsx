@@ -69,7 +69,7 @@ const sections = [
 
 export default function PrivacyPage() {
   return (
-    <main className="min-h-screen bg-background pt-32 pb-24">
+    <main className="quiet-page min-h-screen bg-background pt-32 pb-24">
       <div className="max-w-[800px] mx-auto px-4 md:px-container-margin-desktop">
 
         {/* Header */}

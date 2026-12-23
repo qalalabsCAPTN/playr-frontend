@@ -1,28 +1,27 @@
 import 'server-only';
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { type SupabaseClient } from '@supabase/supabase-js';
+import {
+  createGcrCompatClient,
+  resolveGcrAuthUrl,
+  resolveGcrRestUrl,
+  resolveGcrServiceRoleKey,
+} from './gcr-client';
 import { createStubSupabase } from './stub';
 
 /**
- * Admin Supabase client — uses SERVICE_ROLE_KEY for privileged operations.
- *
- * WARNING: Only use in server-side contexts (server actions, API routes,
- * middleware). NEVER expose to the client bundle.
- *
- * In development, missing env vars produce a stub that returns empty data.
- * In production, missing env vars throw and block startup.
+ * Admin Database/Auth client — prefers GCR PostgREST + GoTrue with fallback to Supabase.
  */
 export function createAdminClient(): SupabaseClient {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const restUrl = resolveGcrRestUrl();
+  const authUrl = resolveGcrAuthUrl() || restUrl;
+  const key = resolveGcrServiceRoleKey();
 
-  if (!url || !key || process.env.NEXT_PHASE === 'phase-action-build') {
+  if (!restUrl || !authUrl || !key || process.env.NEXT_PHASE === 'phase-action-build') {
     return createStubSupabase('admin') as SupabaseClient;
   }
 
-  return createClient(url, key, {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false,
-    },
+  return createGcrCompatClient(restUrl, authUrl, key, {
+    autoRefreshToken: false,
+    persistSession: false,
   });
 }

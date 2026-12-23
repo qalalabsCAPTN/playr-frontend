@@ -4,10 +4,10 @@
  * (no StreetPlayR orchestration OrderService).
  */
 
-import crypto from 'crypto';
 import { getUnicommerceConfig } from './config';
 import { UnicommerceLogger } from './logging';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { verifyUnicommerceWebhookSignature } from './webhook-verify';
 
 async function findOrderByUnicommerceCode(orderCode: string) {
   const admin = createAdminClient();
@@ -48,44 +48,9 @@ export type UnicommerceWebhookEvent =
 export class UnicommerceWebhookService {
   static verifySignature(rawBody: string, signature: string, timestamp?: string | null): boolean {
     const config = getUnicommerceConfig();
-    const secret = config.webhookSecret;
-
-    if (!secret) {
-      if (process.env.NODE_ENV !== 'production') {
-        console.warn('[Unicommerce Webhooks] Verification bypassed: No webhook secret configured');
-        return true;
-      }
-      return false;
-    }
-
-    if (!signature) return false;
-
-    if (timestamp) {
-      const ts = parseInt(timestamp, 10);
-      if (!isNaN(ts)) {
-        const timeDiff = Math.abs(Date.now() - ts);
-        const maxAllowedDiff = 5 * 60 * 1000;
-        if (timeDiff > maxAllowedDiff) {
-          console.error('[Unicommerce Webhooks] Replay attack detected. Time difference exceeds threshold.');
-          return false;
-        }
-      }
-    }
-
-    try {
-      const computedHash = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
-      const computedBuffer = Buffer.from(computedHash, 'hex');
-      const signatureBuffer = Buffer.from(signature, 'hex');
-
-      if (computedBuffer.length !== signatureBuffer.length) {
-        return false;
-      }
-
-      return crypto.timingSafeEqual(computedBuffer, signatureBuffer);
-    } catch (err) {
-      console.error('[Unicommerce Webhooks] Signature verification error:', err);
-      return false;
-    }
+    return verifyUnicommerceWebhookSignature(rawBody, signature, config.webhookSecret, {
+      timestamp,
+    });
   }
 
   async processWebhook(event: UnicommerceWebhookEvent): Promise<void> {

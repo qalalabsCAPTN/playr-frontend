@@ -30,14 +30,13 @@ import { DemoConfig } from '@playr/nectar-core/src/demo/config';
 const DEMO_FEED: FeedEntry[] = DemoConfig.isDemoMode ? DemoConfig.community.getFeed() : [];
 export default function CommunityPage() {
   return (
-    <main className="min-h-screen bg-background pt-32 pb-24">
+    <main className="quiet-page min-h-screen bg-background pt-32 pb-24">
       <div className="max-w-[1100px] mx-auto px-4 md:px-12">
 
         <div className="mb-16">
           <span className="text-primary font-bold text-xs uppercase tracking-[0.3em] mb-4 block">playR Community</span>
-          <h1 className="font-black text-5xl md:text-7xl uppercase tracking-tighter text-on-surface leading-[0.9]">
-            Squad<br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-inverse-primary">Activity</span>
+          <h1 className="text-4xl md:text-5xl text-on-surface" style={{ fontWeight: 500, letterSpacing: 0 }}>
+            Squad activity
           </h1>
         </div>
 
@@ -98,10 +97,10 @@ export default function CommunityPage() {
              <div className="bg-primary-container text-on-primary-container rounded-2xl p-6 relative overflow-hidden">
               <div className="relative z-10">
                 <h3 className="font-black text-xl uppercase tracking-tight mb-2">Join the Squad</h3>
-                <p className="text-sm opacity-80 mb-4">Complete your first challenge and start dominating the leaderboard.</p>
+                <p className="text-sm opacity-80 mb-4">Finish a challenge to add points to your account.</p>
                 <Link href="/challenges">
-                  <button className="bg-on-primary-container text-primary-container px-6 py-2 rounded-full font-bold text-xs uppercase tracking-widest hover:scale-105 transition-transform">
-                    View Challenges
+                  <button className="bg-on-primary-container text-primary-container px-6 py-2 rounded-full text-sm" style={{ fontWeight: 500 }}>
+                    View challenges
                   </button>
                 </Link>
               </div>

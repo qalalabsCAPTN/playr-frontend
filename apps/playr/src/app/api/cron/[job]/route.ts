@@ -4,11 +4,13 @@ import { isSupabaseConfigured } from '@/lib/db/brand';
 import { syncShopifyCatalogToPlayr } from '@/lib/db/catalog-sync';
 import { flushNectarOutbox } from '@/lib/db/orders';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { authorizeCron } from '@/lib/cron-auth';
 import {
   isUnicommerceLiveConfigured,
   syncInventory,
   syncProducts,
   syncOrderStatus,
+  syncReturns,
 } from '@/integrations/unicommerce';
 import * as Sentry from '@/lib/observability/sentry';
 
@@ -26,15 +28,6 @@ const JOBS = new Set([
   'flush-nectar-outbox',
 ]);
 
-function authorize(req: Request): boolean {
-  const secret = process.env.CRON_SECRET?.trim();
-  if (!secret) return false;
-  const header = req.headers.get('authorization') || '';
-  const bearer = header.startsWith('Bearer ') ? header.slice(7) : '';
-  const query = new URL(req.url).searchParams.get('secret') || '';
-  return bearer === secret || query === secret;
-}
-
 export async function GET(req: Request, ctx: { params: Promise<{ job: string }> }) {
   return runCron(req, ctx);
 }
@@ -44,7 +37,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ job: string }>
 }
 
 async function runCron(req: Request, ctx: { params: Promise<{ job: string }> }) {
-  if (!authorize(req)) {
+  if (!authorizeCron(req)) {
     logEvent('warn', 'cron.unauthorized', {});
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
@@ -134,11 +127,32 @@ async function executeJob(job: string): Promise<Record<string, unknown>> {
       return { skipped: results.length === 0, processed: results.length, results };
     }
     case 'sync-returns': {
-      if (!isUnicommerceLiveConfigured()) {
+      if (!isUnicommerceLiveConfigured() || !isSupabaseConfigured()) {
         return { skipped: true, reason: 'OWNER ACTION REQUIRED — UNICOMMERCE CREDENTIALS' };
       }
-      // Process provided reverse codes from query is out of scope; noop when empty queue
-      return { skipped: true, reason: 'no_pending_returns_in_queue' };
+      const admin = createAdminClient();
+      const { data: pending } = await admin
+        .from('orders')
+        .select('unicommerce_order_code, order_number, metadata')
+        .in('status', ['return_requested', 'returned'])
+        .limit(25);
+      const codes = (pending || [])
+        .map((row) =>
+          String(
+            (row.metadata as { reversePickupCode?: string } | null)?.reversePickupCode ||
+              row.unicommerce_order_code ||
+              ''
+          )
+        )
+        .filter(Boolean);
+      if (!codes.length) {
+        return { skipped: true, reason: 'no_pending_returns_in_queue' };
+      }
+      const results = [];
+      for (const code of codes) {
+        results.push(await syncReturns(code));
+      }
+      return { skipped: false, processed: results.length, results };
     }
     case 'release-expired-reservations': {
       if (!isSupabaseConfigured()) {

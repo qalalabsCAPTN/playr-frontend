@@ -7,21 +7,19 @@ import {
   Order,
   WalletState,
   RewardsState,
-  MockLoyaltyService,
   identityAdapter,
-  NectarLoyaltyAdapter,
   type XPState,
 } from "@playr/nectar-core"
 import { useCommerce } from "@/components/commerce/CommerceProvider"
-
-const loyaltyAdapter = new NectarLoyaltyAdapter()
 
 interface AccountContextType {
   profile: UserProfile | null;
   orders: Order[];
   wallet: WalletState | null;
   rewards: RewardsState | null;
-  xpState: XPState | null;       // NECTAR-owned — never computed here
+  xpState: XPState | null;
+  loyaltyError: string | null;
+  loyaltySource: 'nectar' | 'unavailable' | null;
   isLoading: boolean;
   error: string | null;
   refreshData: () => Promise<void>;
@@ -54,33 +52,39 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   const [wallet, setWallet] = useState<WalletState | null>(null)
   const [rewards, setRewards] = useState<RewardsState | null>(null)
   const [xpState, setXpState] = useState<XPState | null>(null)
+  const [loyaltyError, setLoyaltyError] = useState<string | null>(null)
+  const [loyaltySource, setLoyaltySource] = useState<'nectar' | 'unavailable' | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   const refreshData = async () => {
     if (status === "loading") return;
-    
-    // If not authenticated, clear states
+
     if (!session?.user) {
       setProfile(null)
       setOrders([])
       setWallet(null)
       setRewards(null)
       setXpState(null)
+      setLoyaltyError(null)
+      setLoyaltySource(null)
       setIsLoading(false)
       return
     }
 
     setIsLoading(true)
     setError(null)
+    setLoyaltyError(null)
     try {
-      const userId = (session.user as any).id;
+      const userId = (session.user as { id?: string }).id;
       if (!userId) {
         setProfile(null)
         setOrders([])
         setWallet(null)
         setRewards(null)
         setXpState(null)
+        setLoyaltySource(null)
+        setLoyaltyError('Missing session identity.')
         setIsLoading(false)
         return
       }
@@ -91,17 +95,77 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       setProfile(prof)
       setOrders(ords)
 
+      setWallet(null)
+      setRewards(null)
+      setXpState(null)
+      setLoyaltySource(null)
+
       try {
-        const [wal, rew, xp] = await Promise.all([
-          MockLoyaltyService.getWalletBalance(userId),
-          MockLoyaltyService.getRewardsPoints(userId),
-          loyaltyAdapter.getUserXP(userId),
+        const [walletRes, xpRes] = await Promise.all([
+          fetch("/api/nectar/wallet", { credentials: "include", cache: "no-store" }),
+          fetch("/api/nectar/xp", { credentials: "include", cache: "no-store" }),
         ])
-        setWallet(wal)
-        setRewards(rew)
-        setXpState(xp)
+
+        if (!walletRes.ok) {
+          setLoyaltyError(
+            walletRes.status === 401
+              ? "Sign in to view NECTAR loyalty."
+              : "Could not load wallet from NECTAR."
+          )
+        } else {
+          const w = (await walletRes.json()) as {
+            balance?: number;
+            source?: 'nectar' | 'unavailable';
+          }
+          if (w.source === 'nectar') {
+            const balance = Number(w.balance ?? 0)
+            const now = new Date().toISOString()
+            setWallet({
+              balance,
+              currency: "INR",
+              updatedAt: now,
+            } as unknown as WalletState)
+            setRewards({
+              points: balance,
+              updatedAt: now,
+            } as unknown as RewardsState)
+            setLoyaltySource('nectar')
+          } else {
+            setLoyaltyError('NECTAR loyalty is temporarily unavailable.')
+            setLoyaltySource('unavailable')
+          }
+        }
+
+        if (xpRes.ok) {
+          const x = (await xpRes.json()) as {
+            totalXP?: number;
+            totalXp?: number;
+            level?: number;
+            currentTier?: { id: string; name: string };
+            nextTier?: { id: string; name: string } | null;
+            xpToNextTier?: number | null;
+            progressPercent?: number;
+            source?: 'nectar' | 'unavailable';
+          }
+          if (x.source === 'nectar') {
+            setXpState({
+              userId,
+              totalXp: Number(x.totalXP ?? x.totalXp ?? 0),
+              level: Number(x.level ?? 1),
+              currentTier: x.currentTier ?? { id: "bronze", name: "bronze" },
+              nextTier: x.nextTier ?? undefined,
+              xpToNextTier: x.xpToNextTier ?? undefined,
+              progressPercent: x.progressPercent ?? 0,
+            } as unknown as XPState)
+          } else if (!loyaltyError) {
+            setLoyaltyError('NECTAR XP is temporarily unavailable.')
+          }
+        } else if (!loyaltyError) {
+          setLoyaltyError('Could not load XP from NECTAR.')
+        }
       } catch (loyaltyErr) {
-        console.warn("Account loyalty/XP load failed; orders still shown", loyaltyErr)
+        console.warn("Account loyalty load failed", loyaltyErr)
+        setLoyaltyError('NECTAR loyalty is temporarily unavailable.')
       }
     } catch (err) {
       setError("Failed to load account data")
@@ -112,7 +176,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     refreshData()
-    
+
     if (session?.user?.email === "demo@playr.in") {
       try {
         if (isHydrated && wishlistItems.length === 0) {
@@ -138,6 +202,8 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       wallet,
       rewards,
       xpState,
+      loyaltyError,
+      loyaltySource,
       isLoading,
       error,
       refreshData

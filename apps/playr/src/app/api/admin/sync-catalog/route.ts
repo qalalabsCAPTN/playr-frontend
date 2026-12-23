@@ -2,24 +2,25 @@ import { NextResponse } from 'next/server';
 import { syncShopifyCatalogToPlayr } from '@/lib/db/catalog-sync';
 import { isSupabaseConfigured } from '@/lib/db/brand';
 import { logEvent } from '@/lib/logger';
+import { authorizeAdminOpsSecret, requireAdmin } from '@/lib/auth/admin';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-function authorize(req: Request): boolean {
-  const secret = process.env.CRON_SECRET?.trim();
-  if (!secret) {
-    // Allow local sync when CRON_SECRET unset in development only
-    return process.env.NODE_ENV !== 'production';
+async function authorize(req: Request): Promise<boolean> {
+  if (authorizeAdminOpsSecret(req)) return true;
+  const gate = await requireAdmin();
+  if (gate.ok) return true;
+  // Allow local sync when CRON_SECRET unset in development only
+  if (!process.env.CRON_SECRET?.trim() && process.env.NODE_ENV !== 'production') {
+    return true;
   }
-  const header = req.headers.get('authorization') || '';
-  const bearer = header.startsWith('Bearer ') ? header.slice(7) : '';
-  return bearer === secret || new URL(req.url).searchParams.get('secret') === secret;
+  return false;
 }
 
 /** POST /api/admin/sync-catalog — seed/sync PlayR Shopify → Supabase */
 export async function POST(req: Request) {
-  if (!authorize(req)) {
+  if (!(await authorize(req))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
   if (!isSupabaseConfigured()) {

@@ -1,0 +1,17 @@
+**/node_modules
+**/.next
+**/.git
+**/.env
+**/.env.*
+!**/.env.example
+**/coverage
+**/*.md
+!apps/playr/deploy/README.md
+New UI
+agent-transcripts
+.cursor
+**/__tests__
+**/*.test.ts
+**/*.test.tsx
+db_store.json
+shopify_product2.json

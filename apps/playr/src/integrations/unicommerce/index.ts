@@ -16,7 +16,9 @@ const syncService = new UnicommerceSyncService();
 const orderService = new UnicommerceOrderService();
 
 export class UnicommerceService {
-  public static readonly config = getUnicommerceConfig();
+  public static get config() {
+    return getUnicommerceConfig();
+  }
   public static readonly logger = UnicommerceLogger;
 
   public static readonly products = new UnicommerceProductService();
@@ -31,7 +33,7 @@ export class UnicommerceService {
     try {
       const config = getUnicommerceConfig();
       if (config.isDemoMode) {
-        return { success: true, message: 'Connected in Demo/Mock mode (DEMO_INVENTORY_MODE=true)' };
+        return { success: false, message: 'OWNER ACTION REQUIRED — UNICOMMERCE CREDENTIALS' };
       }
 
       if (config.transportMode === 'SOAP') {

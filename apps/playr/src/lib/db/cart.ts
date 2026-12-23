@@ -2,6 +2,11 @@ import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getPlayrBrandId, ORG_ID } from './brand';
 import { logEvent } from '@/lib/logger';
+import {
+  convertPatch,
+  inventoryAvailable,
+  reservePatch,
+} from './inventory';
 
 export type DbCartLineInput = {
   variantId: string;
@@ -96,6 +101,7 @@ export async function reserveLinesForCheckout(params: {
   lines: Array<{ variantId: string; productId: string; quantity: number }>;
 }) {
   const admin = createAdminClient();
+  const brandId = await getPlayrBrandId();
   const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
   const reservationIds: string[] = [];
 
@@ -107,8 +113,8 @@ export async function reserveLinesForCheckout(params: {
       .maybeSingle();
 
     if (invErr) throw invErr;
-    const available = (inv?.quantity ?? 0) - (inv?.reserved_quantity ?? 0);
-    if (available < line.quantity) {
+    const available = inventoryAvailable(inv as Record<string, unknown> | null);
+    if (available !== null && available < line.quantity) {
       logEvent('error', 'inventory.insufficient', {
         variantId: line.variantId,
         available,
@@ -117,13 +123,14 @@ export async function reserveLinesForCheckout(params: {
       throw new Error('INSUFFICIENT_STOCK');
     }
 
-    // Try RPC if present
     const { data: rpcId, error: rpcErr } = await admin.rpc('reserve_inventory', {
       p_variant_id: line.variantId,
       p_product_id: line.productId,
       p_quantity: line.quantity,
       p_owner: params.userId,
       p_expires_at: expiresAt,
+      p_brand_id: brandId,
+      p_order_id: params.orderId,
     });
 
     if (!rpcErr && rpcId) {
@@ -138,20 +145,40 @@ export async function reserveLinesForCheckout(params: {
     }
 
     // Fallback atomic-ish update
-    const { error: upErr } = await admin
-      .from('inventory')
-      .update({
-        reserved_quantity: (inv?.reserved_quantity ?? 0) + line.quantity,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('variant_id', line.variantId)
-      .eq('reserved_quantity', inv?.reserved_quantity ?? 0);
+    if (!inv) {
+      const { data: resRow, error: resErr } = await admin
+        .from('inventory_reservations')
+        .insert({
+          brand_id: brandId,
+          order_id: params.orderId,
+          product_id: line.productId,
+          variant_id: line.variantId,
+          reserved_quantity: line.quantity,
+          reservation_state: 'held',
+          reservation_owner: params.userId,
+          expires_at: expiresAt,
+        })
+        .select('id')
+        .single();
+      if (resErr) throw resErr;
+      reservationIds.push(resRow.id);
+      continue;
+    }
 
+    const patch = reservePatch(inv as Record<string, unknown>, line.quantity);
+    let up = admin.from('inventory').update(patch).eq('variant_id', line.variantId);
+    if ('reserved_quantity' in inv) {
+      up = up.eq('reserved_quantity', inv.reserved_quantity ?? 0);
+    } else if ('reserved' in inv) {
+      up = up.eq('reserved', inv.reserved ?? 0);
+    }
+    const { error: upErr } = await up;
     if (upErr) throw new Error('INSUFFICIENT_STOCK');
 
     const { data: resRow, error: resErr } = await admin
       .from('inventory_reservations')
       .insert({
+        brand_id: brandId,
         order_id: params.orderId,
         product_id: line.productId,
         variant_id: line.variantId,
@@ -179,25 +206,24 @@ export async function convertReservationsForOrder(orderId: string) {
     .in('reservation_state', ['pending', 'held']);
 
   for (const r of rows || []) {
-    const { error: rpcErr } = await admin.rpc('convert_inventory_reservation', {
+    const { error: rpcErr } = await admin.rpc('convert_reservation', {
       p_reservation_id: r.id,
     });
     if (rpcErr) {
-      // Manual convert
+      const { error: aliasErr } = await admin.rpc('convert_inventory_reservation', {
+        p_reservation_id: r.id,
+      });
+      if (!aliasErr) continue;
       const { data: inv } = await admin
         .from('inventory')
         .select('*')
         .eq('variant_id', r.variant_id)
         .maybeSingle();
       if (inv) {
-        await admin
-          .from('inventory')
-          .update({
-            quantity: Math.max(0, (inv.quantity ?? 0) - r.reserved_quantity),
-            reserved_quantity: Math.max(0, (inv.reserved_quantity ?? 0) - r.reserved_quantity),
-            updated_at: new Date().toISOString(),
-          })
-          .eq('id', inv.id);
+        const patch = convertPatch(inv as Record<string, unknown>, r.reserved_quantity);
+        const q = admin.from('inventory').update(patch).eq('variant_id', r.variant_id);
+        if (inv.id) await q.eq('id', inv.id);
+        else await q;
       }
       await admin
         .from('inventory_reservations')

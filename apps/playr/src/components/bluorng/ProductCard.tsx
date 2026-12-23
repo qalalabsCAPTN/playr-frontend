@@ -22,7 +22,11 @@ export default function ProductCard({ product, gallery = true }: ProductCardProp
   const [idx, setIdx] = useState(0);
   const cart = useCart();
   const saved = cart.isInWishlist(product.handle);
-  const onSale = product.compareAt && product.compareAt > product.price;
+  const onSale = Boolean(product.compareAt && product.compareAt > product.price);
+  const discountPct =
+    onSale && product.compareAt
+      ? Math.round(((product.compareAt - product.price) / product.compareAt) * 100)
+      : 0;
   const imgs = gallery ? product.images : product.images.slice(0, 1);
 
   const step = (e: MouseEvent<HTMLButtonElement>, dir: number) => {
@@ -48,7 +52,11 @@ export default function ProductCard({ product, gallery = true }: ProductCardProp
   };
 
   return (
-    <Link href={`/products/${product.handle}`} className="card">
+    <Link
+      href={`/products/${product.handle}`}
+      className="card"
+      aria-label={`${product.title}, ${formatPrice(product.price)}${product.soldOut ? ', sold out' : onSale ? ', sale' : ''}`}
+    >
       <div className="card__media">
         {imgs.map((src, i) => (
           <img key={src} src={src} alt={product.title} loading="lazy" className={i === idx ? 'active' : ''} />
@@ -59,7 +67,6 @@ export default function ProductCard({ product, gallery = true }: ProductCardProp
         </button>
 
         {product.soldOut && <span className="card__badge">Sold out</span>}
-        {onSale && !product.soldOut && <span className="card__badge">Sale</span>}
 
         {gallery && imgs.length > 1 && (
           <>
@@ -79,14 +86,17 @@ export default function ProductCard({ product, gallery = true }: ProductCardProp
       </div>
 
       <div className="card__info">
-        <div>
+        <div className="card__meta">
           <h3 className="card__title">{product.title}</h3>
           <div className="card__price">
+            <span className="card__price-now">{formatPrice(product.price)}</span>
             {onSale && product.compareAt && <s>{formatPrice(product.compareAt)}</s>}
-            <span>{formatPrice(product.price)}</span>
+            {onSale && discountPct > 0 && (
+              <span className="card__discount">{discountPct}% OFF</span>
+            )}
           </div>
         </div>
-        <button className="card__add" onClick={quickAdd} aria-label="Quick add">
+        <button type="button" className="card__add" onClick={quickAdd} aria-label="Quick add">
           +
         </button>
       </div>

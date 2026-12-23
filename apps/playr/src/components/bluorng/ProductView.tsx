@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, MouseEvent } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCart } from './CartContext';
 import ProductSection from './ProductSection';
@@ -52,7 +53,11 @@ export default function ProductView({ product: incoming }: ProductViewProps) {
   }, [product.handle]);
 
   const related = products.filter((p) => p.type === product.type && p.handle !== product.handle).slice(0, 8).map(applyProduct);
-  const onSale = product.compareAt && product.compareAt > product.price;
+  const onSale = Boolean(product.compareAt && product.compareAt > product.price);
+  const discountPct =
+    onSale && product.compareAt
+      ? Math.round(((product.compareAt - product.price) / product.compareAt) * 100)
+      : 0;
 
   const router = useRouter();
   const addToBag = () => {
@@ -113,6 +118,9 @@ export default function ProductView({ product: incoming }: ProductViewProps) {
               <div className="pdp__price">
                 <span className="pdp__price-now">{formatPrice(product.price)}</span>
                 {onSale && product.compareAt && <s>{formatPrice(product.compareAt)}</s>}
+                {onSale && discountPct > 0 && (
+                  <span className="pdp__discount">{discountPct}% OFF</span>
+                )}
               </div>
               {product.gstRate != null && (
                 <span className="pdp__stock is-in">
@@ -182,6 +190,10 @@ export default function ProductView({ product: incoming }: ProductViewProps) {
               <button type="button" className="pdp__buy" onClick={buyNow} disabled={product.soldOut}>
                 Buy Now
               </button>
+            </div>
+
+            <div className="pdp__nectar-note">
+              <span>NECTAR Loyalty:</span> Earn points on this purchase. <Link href="/account?tab=rewards">View rewards</Link>
             </div>
           </div>
 
@@ -279,6 +291,16 @@ export default function ProductView({ product: incoming }: ProductViewProps) {
           <img src={zoom} alt={product.title} />
         </div>
       )}
+
+      <div className="pdp__sticky-mobile">
+        <div className="pdp__sticky-info">
+          <span className="pdp__sticky-title">{product.title}</span>
+          <span className="pdp__sticky-price">{formatPrice(product.price)}</span>
+        </div>
+        <button type="button" className="pdp__atb" onClick={addToBag} disabled={product.soldOut}>
+          {product.soldOut ? 'Sold out' : 'Add to Bag'}
+        </button>
+      </div>
 
       {related.length > 0 && <ProductSection title="You may like" products={related} gallery={true} />}
       <RecentlyVisited excludeHandle={product.handle} />

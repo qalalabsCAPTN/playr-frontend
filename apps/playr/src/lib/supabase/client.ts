@@ -1,22 +1,26 @@
-import { createClient as createSupabaseClient, type SupabaseClient } from '@supabase/supabase-js';
+import { type SupabaseClient } from '@supabase/supabase-js';
+import {
+  createGcrCompatClient,
+  resolveGcrAnonKey,
+  resolveGcrAuthUrl,
+  resolveGcrRestUrl,
+} from './gcr-client';
 import { createStubClient } from './stub';
 
 /**
- * Browser Supabase client (anon key).
- * Uses @supabase/supabase-js directly so PlayR does not require @supabase/ssr.
+ * Browser client (anon key) — prefers GCR PostgREST + GoTrue with fallback to Supabase.
  */
 export function createClient(): SupabaseClient {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const restUrl = resolveGcrRestUrl();
+  const authUrl = resolveGcrAuthUrl() || restUrl;
+  const key = resolveGcrAnonKey();
 
-  if (!url || !key || url.includes('mockproject')) {
+  if (!restUrl || !authUrl || !key || restUrl.includes('mockproject')) {
     return createStubClient('browser') as SupabaseClient;
   }
 
-  return createSupabaseClient(url, key, {
-    auth: {
-      persistSession: true,
-      autoRefreshToken: true,
-    },
+  return createGcrCompatClient(restUrl, authUrl, key, {
+    persistSession: true,
+    autoRefreshToken: true,
   });
 }

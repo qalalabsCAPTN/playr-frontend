@@ -5,12 +5,34 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useSession, signOut } from 'next-auth/react';
 import { useAccount } from '@/components/account/AccountProvider';
+import { LoyaltyBalanceCard } from '@/components/loyalty/LoyaltyBalanceCard';
+import { XPProgressCard } from '@/components/loyalty/XPProgressCard';
+import { LoyaltyErrorPanel, LoyaltyEmptyPanel } from '@/components/account/LoyaltyStatePanels';
 import LoginModal from '@/components/auth/LoginModal';
 import type { Order, WalletState, RewardsState, XPState, UserProfile } from '@playr/nectar-core';
 
-type TabKey = 'overview' | 'wallet' | 'rewards' | 'orders' | 'addresses' | 'settings';
+type TabKey =
+  | 'overview'
+  | 'wallet'
+  | 'rewards'
+  | 'xp'
+  | 'referrals'
+  | 'activity'
+  | 'orders'
+  | 'addresses'
+  | 'settings';
 
-const TABS: TabKey[] = ['overview', 'wallet', 'rewards', 'orders', 'addresses', 'settings'];
+const TABS: TabKey[] = [
+  'overview',
+  'wallet',
+  'rewards',
+  'xp',
+  'referrals',
+  'activity',
+  'orders',
+  'addresses',
+  'settings',
+];
 
 const formatNum = (n: number) => n.toLocaleString('en-IN');
 const formatPrice = (n: number) => '₹' + n.toLocaleString('en-IN');
@@ -82,10 +104,35 @@ function IconSettings() {
   );
 }
 
+function IconStar() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path d="M12 3l2.6 5.3 5.9.9-4.2 4.1 1 5.8L12 16.8 6.7 19l1-5.8-4.2-4.1 5.9-.9L12 3z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+    </svg>
+  );
+}
+function IconUsers() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path d="M16 11a4 4 0 1 0-8 0M4 20a6 6 0 0 1 12 0M20 8v6M23 11h-6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+function IconActivity() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path d="M4 6h16M4 12h10M4 18h16" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 const NAV: { key: TabKey; label: string; icon: () => React.ReactElement }[] = [
   { key: 'overview', label: 'Overview', icon: IconUser },
-  { key: 'wallet', label: 'Wallet', icon: IconWallet },
-  { key: 'rewards', label: 'Rewards', icon: IconGift },
+  { key: 'wallet', label: 'My Wallet', icon: IconWallet },
+  { key: 'rewards', label: 'My Rewards', icon: IconGift },
+  { key: 'xp', label: 'My XP & Tier', icon: IconStar },
+  { key: 'referrals', label: 'My Referrals', icon: IconUsers },
+  { key: 'activity', label: 'My Activity', icon: IconActivity },
   { key: 'orders', label: 'Orders', icon: IconPackage },
   { key: 'addresses', label: 'Addresses', icon: IconMapPin },
   { key: 'settings', label: 'Settings', icon: IconSettings },
@@ -125,11 +172,18 @@ function WalletTab({
   wallet,
   rewards,
   xpState,
+  loyaltyError,
+  onRetry,
 }: {
   wallet: WalletState | null;
   rewards: RewardsState | null;
   xpState: XPState | null;
+  loyaltyError: string | null;
+  onRetry: () => void;
 }) {
+  if (loyaltyError && !wallet) {
+    return <LoyaltyErrorPanel message={loyaltyError} onRetry={onRetry} />;
+  }
   const balance = wallet?.balance ?? 0;
   const txs = wallet?.transactions ?? [];
   const tierLabel = rewards?.tier ? rewards.tier.charAt(0).toUpperCase() + rewards.tier.slice(1) : 'Member';
@@ -138,18 +192,10 @@ function WalletTab({
   return (
     <>
       <div className="acct-row acct-row--8-4">
-        <section className="acct-wallet">
-          <div>
-            <span className="acct-wallet__label">Wallet balance</span>
-            <div className="acct-wallet__amount" style={{ fontSize: 44 }}>
-              {formatPrice(balance)}
-            </div>
-            <div className="acct-wallet__tier">
-              {tierLabel} tier
-              {xpState?.nextTier ? ` · ${Math.round(progress)}% to ${xpState.nextTier.name}` : ''}
-            </div>
-          </div>
-        </section>
+        <LoyaltyBalanceCard
+          balance={balance}
+          tierLabel={xpState?.currentTier.name ?? tierLabel}
+        />
         <section className="acct-panel" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div>
             <span className="acct-stat__label">Currency</span>
@@ -170,27 +216,7 @@ function WalletTab({
         </section>
       </div>
 
-      {xpState && (
-        <section className="acct-panel">
-          <div className="acct-panel__head">
-            <h2 className="acct-panel__title">XP journey</h2>
-            <span className="acct-panel__hint">
-              {xpState.nextTier
-                ? `${formatNum(xpState.xpToNextTier ?? 0)} XP to ${xpState.nextTier.name}`
-                : 'Maximum tier achieved'}
-            </span>
-          </div>
-          <div className="acct-progress">
-            <div className="acct-progress__track">
-              <div className="acct-progress__fill" style={{ width: `${progress}%` }} />
-            </div>
-            <div className="acct-journey__marks">
-              <span className="reached">{xpState.currentTier.name}</span>
-              {xpState.nextTier && <span>{xpState.nextTier.name}</span>}
-            </div>
-          </div>
-        </section>
-      )}
+      <XPProgressCard xpState={xpState} />
 
       <div className="acct-row acct-row--3">
         <div className="acct-quick" style={{ cursor: 'default' }}>
@@ -256,10 +282,17 @@ function WalletTab({
 function RewardsTab({
   rewards,
   xpState,
+  loyaltyError,
+  onRetry,
 }: {
   rewards: RewardsState | null;
   xpState: XPState | null;
+  loyaltyError: string | null;
+  onRetry: () => void;
 }) {
+  if (loyaltyError && !rewards) {
+    return <LoyaltyErrorPanel message={loyaltyError} onRetry={onRetry} />;
+  }
   const tierLabel = rewards?.tier ? rewards.tier.charAt(0).toUpperCase() + rewards.tier.slice(1) : 'Member';
   const progress = xpState?.progressPercent ?? 0;
   const rewardTxs = rewards?.transactions ?? [];
@@ -649,7 +682,9 @@ function OverviewTab({
         <section className="acct-wallet">
           <div>
             <span className="acct-wallet__label">Universal wallet</span>
-            <div className="acct-wallet__amount">{formatPrice(wallet?.balance ?? 0)}</div>
+            <div className="acct-wallet__amount">
+              {wallet ? formatPrice(wallet.balance) : '—'}
+            </div>
             <div className="acct-wallet__tier">{tierLabel} tier</div>
           </div>
           <button type="button" className="pill pill--light" onClick={() => setTab('wallet')}>
@@ -743,9 +778,127 @@ function OverviewTab({
   );
 }
 
+function XpTierTab({
+  xpState,
+  loyaltyError,
+  onRetry,
+}: {
+  xpState: XPState | null;
+  loyaltyError: string | null;
+  onRetry: () => void;
+}) {
+  if (loyaltyError && !xpState) {
+    return <LoyaltyErrorPanel message={loyaltyError} onRetry={onRetry} />;
+  }
+  return <XPProgressCard xpState={xpState} />;
+}
+
+function ReferralsTab() {
+  const [code, setCode] = React.useState('');
+  const [shareUrl, setShareUrl] = React.useState('');
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    (async () => {
+      setLoading(true);
+      try {
+        const res = await fetch('/api/nectar/referrals', { credentials: 'include', cache: 'no-store' });
+        if (!res.ok) {
+          setError(res.status === 401 ? 'Sign in to view referrals.' : 'Could not load referrals.');
+          return;
+        }
+        const json = (await res.json()) as { code?: string; shareUrl?: string };
+        setCode(json.code ?? '');
+        setShareUrl(json.shareUrl ?? '');
+      } catch {
+        setError('Could not load referrals.');
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, []);
+
+  if (loading) return <LoyaltyEmptyPanel title="Loading referrals…" sub="Fetching your invite code." />;
+  if (error) return <LoyaltyErrorPanel message={error} />;
+  if (!code) {
+    return (
+      <LoyaltyEmptyPanel title="No referral code" sub="Your invite code will appear when NECTAR identity is linked." />
+    );
+  }
+
+  return (
+    <section className="acct-panel">
+      <div className="acct-panel__head">
+        <h2 className="acct-panel__title">Invite your crew</h2>
+      </div>
+      <p className="acct-stat__sub">Share this code — rewards land in NECTAR when friends shop.</p>
+      <div className="acct-info-row" style={{ marginTop: 16 }}>
+        <span>Your code</span>
+        <strong>{code}</strong>
+      </div>
+      {shareUrl ? (
+        <div className="acct-info-row">
+          <span>Share link</span>
+          <span style={{ fontSize: 12, wordBreak: 'break-all' }}>{shareUrl}</span>
+        </div>
+      ) : null}
+      <button
+        type="button"
+        className="pill"
+        style={{ marginTop: 16 }}
+        onClick={() => navigator.clipboard.writeText(shareUrl || code)}
+      >
+        Copy invite
+      </button>
+    </section>
+  );
+}
+
+function ActivityTab() {
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
+  const [source, setSource] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    (async () => {
+      setLoading(true);
+      try {
+        const res = await fetch('/api/nectar/activity', { credentials: 'include', cache: 'no-store' });
+        if (!res.ok) {
+          setError(res.status === 401 ? 'Sign in to view activity.' : 'Could not load activity.');
+          return;
+        }
+        const json = (await res.json()) as { source?: string };
+        setSource(json.source ?? 'unavailable');
+        if (json.source !== 'nectar') {
+          setError('NECTAR activity is temporarily unavailable.');
+        }
+      } catch {
+        setError('Could not load activity.');
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, []);
+
+  if (loading) return <LoyaltyEmptyPanel title="Loading activity…" sub="Fetching ledger from NECTAR." />;
+  if (error) return <LoyaltyErrorPanel message={error} />;
+  if (source === 'nectar') {
+    return (
+      <LoyaltyEmptyPanel
+        title="No activity yet"
+        sub="Points and XP movements will appear here after qualifying purchases."
+      />
+    );
+  }
+  return <LoyaltyErrorPanel message="NECTAR activity is temporarily unavailable." />;
+}
+
 function AccountDashboardInner() {
   const { data: session, status } = useSession();
-  const { profile, orders, rewards, wallet, xpState, isLoading } = useAccount();
+  const { profile, orders, rewards, wallet, xpState, loyaltyError, isLoading, refreshData } =
+    useAccount();
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -788,8 +941,11 @@ function AccountDashboardInner() {
 
   const headMeta: Record<TabKey, string> = {
     overview: profile ? `Member since ${profile.memberSince}` : '',
-    wallet: wallet ? formatPrice(wallet.balance) : 'Wallet',
-    rewards: rewards ? `${formatNum(rewards.points)} pts · ${rewards.tier}` : 'Rewards',
+    wallet: wallet ? formatPrice(wallet.balance) : 'NECTAR wallet',
+    rewards: rewards ? `${formatNum(rewards.points)} pts` : 'NECTAR rewards',
+    xp: xpState ? `${formatNum(xpState.totalXP ?? 0)} XP` : 'XP & tier',
+    referrals: 'Invite friends',
+    activity: 'Ledger activity',
     orders: 'Free shipping over ₹500 · 14-day returns',
     addresses: 'Add, edit, and set your default address',
     settings: '',
@@ -797,8 +953,11 @@ function AccountDashboardInner() {
 
   const headTitle: Record<TabKey, string> = {
     overview: `${greeting}, ${firstName}.`,
-    wallet: 'Universal Wallet',
-    rewards: 'Rewards Center',
+    wallet: 'My Wallet',
+    rewards: 'My Rewards',
+    xp: 'My XP & Tier',
+    referrals: 'My Referrals',
+    activity: 'My Activity',
     orders: 'Your Orders',
     addresses: 'Saved Addresses',
     settings: 'Account Settings',
@@ -856,8 +1015,32 @@ function AccountDashboardInner() {
             <span className="acct-empty__sub">Try refreshing the page.</span>
           </div>
         )}
-        {tab === 'wallet' && <WalletTab wallet={wallet} rewards={rewards} xpState={xpState} />}
-        {tab === 'rewards' && <RewardsTab rewards={rewards} xpState={xpState} />}
+        {tab === 'wallet' && (
+          <WalletTab
+            wallet={wallet}
+            rewards={rewards}
+            xpState={xpState}
+            loyaltyError={loyaltyError}
+            onRetry={() => void refreshData()}
+          />
+        )}
+        {tab === 'rewards' && (
+          <RewardsTab
+            rewards={rewards}
+            xpState={xpState}
+            loyaltyError={loyaltyError}
+            onRetry={() => void refreshData()}
+          />
+        )}
+        {tab === 'xp' && (
+          <XpTierTab
+            xpState={xpState}
+            loyaltyError={loyaltyError}
+            onRetry={() => void refreshData()}
+          />
+        )}
+        {tab === 'referrals' && <ReferralsTab />}
+        {tab === 'activity' && <ActivityTab />}
         {tab === 'orders' && <OrdersTab orders={orders} />}
         {tab === 'addresses' && profile && <AddressesTab profile={profile} />}
         {tab === 'addresses' && !profile && (

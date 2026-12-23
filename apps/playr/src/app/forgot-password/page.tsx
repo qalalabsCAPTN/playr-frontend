@@ -1,11 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
 export default function ForgotPasswordPage() {
-  const router = useRouter();
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -29,10 +27,7 @@ export default function ForgotPasswordPage() {
       if (!res.ok) {
         setError(data.error || 'Failed to process request.');
       } else {
-        setSuccess('OTP generated. Redirecting…');
-        setTimeout(() => {
-          router.push(`/otp?email=${encodeURIComponent(email)}`);
-        }, 1500);
+        setSuccess(data.message || 'If an account exists for that email, a reset link is on its way.');
       }
     } catch {
       setError('An unexpected error occurred.');
@@ -49,7 +44,7 @@ export default function ForgotPasswordPage() {
       <div className="lmodal">
         <span className="lmodal__eyebrow">Member access</span>
         <h1 className="lmodal__title">Reset password</h1>
-        <p className="lmodal__sub">Enter your email to request a verification OTP.</p>
+        <p className="lmodal__sub">Enter your email. We send a reset link if an account exists.</p>
         <form className="lmodal__form" onSubmit={handleSubmit}>
           <input
             type="email"
@@ -61,7 +56,7 @@ export default function ForgotPasswordPage() {
           {error && <p className="lmodal__error">{error}</p>}
           {success && <p className="acct-panel__hint">{success}</p>}
           <button type="submit" className="lmodal__submit" disabled={isLoading}>
-            {isLoading ? 'Please wait…' : 'Get OTP code'}
+            {isLoading ? 'Please wait' : 'Send reset link'}
           </button>
         </form>
         <p className="lmodal__foot">

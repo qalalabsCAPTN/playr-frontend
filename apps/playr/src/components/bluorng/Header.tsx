@@ -83,6 +83,7 @@ export default function Header({
   const [storyOpen, setStoryOpen] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [navHidden, setNavHidden] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [theme, setTheme] = useState('default');
@@ -117,14 +118,26 @@ export default function Header({
     (p.type && p.type.toLowerCase().includes(searchQuery.toLowerCase()))
   );
 
-  const solid = pathname !== '/' || scrolled || categoriesOpen || megaOpen || brandsOpen || searchOpen;
+  const solid = true;
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 60);
+    let lastY = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      setScrolled(y > 60);
+      if (y <= 80 || categoriesOpen || megaOpen || brandsOpen || searchOpen) {
+        setNavHidden(false);
+      } else if (y > lastY + 6) {
+        setNavHidden(true);
+      } else if (y < lastY - 6) {
+        setNavHidden(false);
+      }
+      lastY = y;
+    };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, [pathname]);
+  }, [pathname, categoriesOpen, megaOpen, brandsOpen, searchOpen]);
 
   useEffect(() => {
     document.body.classList.toggle('hdr-solid', solid);
@@ -139,22 +152,32 @@ export default function Header({
   return (
     <>
       <header
-        className={`header ${solid ? 'header--solid' : ''}`}
+        className={`header ${solid ? 'header--solid' : ''} ${navHidden ? 'header--hidden' : ''}`}
         onMouseLeave={() => {
           if (typeof window !== 'undefined' && window.innerWidth > 900) {
             closeAllMenus();
           }
         }}
       >
+        <div className="header__announcement" aria-label="Promotions">
+          <div className="header__announcement-track">
+            <span>NEW SEASON DROP · FREE SHIPPING ON ORDERS ABOVE ₹999 · EASY 7-DAY RETURNS</span>
+            <span aria-hidden="true">NEW SEASON DROP · FREE SHIPPING ON ORDERS ABOVE ₹999 · EASY 7-DAY RETURNS</span>
+            <span aria-hidden="true">NEW SEASON DROP · FREE SHIPPING ON ORDERS ABOVE ₹999 · EASY 7-DAY RETURNS</span>
+            <span aria-hidden="true">NEW SEASON DROP · FREE SHIPPING ON ORDERS ABOVE ₹999 · EASY 7-DAY RETURNS</span>
+          </div>
+        </div>
         <div className="header__inner">
           <nav className="header__nav header__nav--desktop">
-            <button
-              className={`header__link ${categoriesOpen ? 'active' : ''}`}
-              onMouseEnter={() => { setCategoriesOpen(true); setMegaOpen(false); setBrandsOpen(false); }}
-              onClick={() => { setCategoriesOpen((v) => !v); setMegaOpen(false); setBrandsOpen(false); }}
-            >
-              {cmsNavLabels['home.nav.categories'] || 'Categories'}
-            </button>
+            <Link href="/collections/new-in" className="header__link">
+              New Arrivals
+            </Link>
+            <Link href="/collections/men" className="header__link">
+              Men
+            </Link>
+            <Link href="/collections/women" className="header__link">
+              Women
+            </Link>
             <button
               className={`header__link ${megaOpen ? 'active' : ''}`}
               onMouseEnter={() => { setMegaOpen(true); setCategoriesOpen(false); setBrandsOpen(false); }}

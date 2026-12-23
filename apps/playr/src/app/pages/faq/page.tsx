@@ -17,11 +17,11 @@ const faqs = [
       },
       {
         q: 'Do you ship internationally?',
-        a: 'Currently we ship within India. International shipping is coming soon.',
+        a: 'Yes. International orders ship at a flat ₹1499. GST is included in MRP and is not added on top.',
       },
       {
         q: 'What are the shipping charges?',
-        a: 'Free shipping on orders above ₹999. A flat ₹79 fee applies below that.',
+        a: 'Free shipping on orders above ₹999. A flat ₹200 fee applies at ₹999 and below. International shipping is ₹1499.',
       },
     ],
   },

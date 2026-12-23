@@ -45,7 +45,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
     getStorefrontCollection('jersey'),
     getStorefrontCollection('polos'),
     getStorefrontCollection('t-shirt'),
-    getStorefrontCollection('equipments'),
+    getStorefrontCollection('pickleball'),
     getStorefrontCollection('swimming'),
     getStorefrontCollection('bottomwear'),
     getStorefrontCollection('headwear'),
@@ -59,27 +59,28 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   return (
     <>
       <Hero cmsSlides={heroSlides} />
-      <StoriesBar />
       <ProductSection
         title={f['home.arrivals.heading'] || 'New Arrivals'}
         products={latest.slice(0, 8)}
         moreHref={f['home.arrivals.href'] || '/collections/new-in'}
         gallery
+        grid
         flat
       />
       <CategoryTiles fields={f} />
-      <ProductSection title="Official IPL & Team Jerseys" products={jerseys.slice(0, 8)} moreHref="/collections/jersey" gallery />
-      <JerseyBanner fields={f} />
-      <CollabMarquee fields={f} />
       <ProductCarousel
-        title="Polos & Training Tees"
+        title="Trending Now"
         products={[...polos, ...tees].slice(0, 8)}
         moreHref="/collections/topwear"
       />
+      <JerseyBanner fields={f} />
+      <CollabMarquee fields={f} />
+      <ProductSection title="Best Sellers — Official Jerseys" products={jerseys.slice(0, 8)} moreHref="/collections/jersey" gallery />
       <BannerSlider />
       <XPProgram />
+      <StoriesBar />
       <DiscoverCollections />
-      <ProductSection title="Pickleball & Training Gear" products={equipment.slice(0, 8)} moreHref="/collections/equipments" gallery />
+      <ProductSection title="Pickleball & Training Gear" products={equipment.slice(0, 8)} moreHref="/collections/pickleball" gallery />
       <DefyLimits fields={f} />
       <ProductSection title="Swimming" products={swimming.slice(0, 8)} moreHref="/collections/swimming" gallery />
       <ProductSection title="Bottom Wear" products={bottoms.slice(0, 8)} moreHref="/collections/bottomwear" gallery />
